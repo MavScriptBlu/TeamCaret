@@ -4,7 +4,10 @@ using CCOS.Shared;
 
 namespace CCOS.Web.Services;
 
-/// <summary>Calls the officer order endpoints in CCOS.Api.</summary>
+/// <summary>
+/// Calls checkout and officer order endpoints in CCOS.Api. The signed-in person's API token is
+/// added by <see cref="ApiBearerTokenHandler"/>.
+/// </summary>
 public sealed class OrdersApiClient(HttpClient http)
 {
     public Task<IReadOnlyList<OfficerOrderDto>> ListAsync(CancellationToken cancellationToken) =>
@@ -29,12 +32,7 @@ public sealed class OrdersApiClient(HttpClient http)
         ChangeOrderStatusRequest request,
         CancellationToken cancellationToken = default) =>
         http.PutAsJsonAsync($"api/orders/{orderId}/status", request, cancellationToken);
-/// <summary>
-/// Calls the order endpoints in CCOS.Api (CAR-91). The signed-in person's API token is added by
-/// <see cref="ApiBearerTokenHandler"/>, so the order belongs to them.
-/// </summary>
-public sealed class OrdersApiClient(HttpClient http)
-{
+
     /// <summary>
     /// Places one order with POST /api/orders. Prices and stock are checked by the API, never sent
     /// from here. Returns the saved order (201), or the status code with the API's sentence and the
