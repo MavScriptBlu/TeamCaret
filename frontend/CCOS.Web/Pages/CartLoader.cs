@@ -69,43 +69,44 @@ public sealed class CartLoader(ProductsApiClient productsApi, EventsApiClient ev
             : found;
     }
 
-    private async Task<CartItemLookUp> FindAsync(Cart cart, CartItem item, bool isCurrentMember, Dictionary<int, EventInfo?> events, CancellationToken cancellationToken)
+    private Task<CartItemLookUp> FindAsync(Cart cart, CartItem item, bool isCurrentMember, Dictionary<int, EventInfo?> events, CancellationToken cancellationToken) =>
+        item.Kind == CartItemKind.Product
+            ? FindProductAsync(item, cancellationToken)
+            : FindTicketAsync(cart, item, isCurrentMember, events, cancellationToken);
+
+    // Merch: its name, price and stock.
+    private async Task<CartItemLookUp> FindProductAsync(CartItem item, CancellationToken cancellationToken)
     {
-        if (item.Kind == CartItemKind.Product)
+        var product = await productsApi.GetAsync(item.ProductId, cancellationToken);
+        if (product is null)
         {
-            var product = await productsApi.GetAsync(item.ProductId, cancellationToken);
-            if (product is null)
-            {
-                return CartItemLookUp.Gone("An item in your cart is no longer sold, so it was taken out.");
-            }
-
-            if (product.StockQuantity <= 0)
-            {
-                return CartItemLookUp.Gone($"{product.Name} is sold out, so it was taken out of your cart.");
-            }
-
-            return new CartItemLookUp(
-                product.Name,
-                product.Category,
-                $"/Products/Details/{product.ProductId}",
-                PriceTag.ForProduct(product.Price, product.MemberPrice),
-                Cart.PriceYouPay(product.Price, product.MemberPrice),
-                // Never more than the order API takes of one item (CAR-103).
-                Cart.LimitPerLine(product.StockQuantity));
+            return CartItemLookUp.Gone("An item in your cart is no longer sold, so it was taken out.");
         }
 
+        if (product.StockQuantity <= 0)
+        {
+            return CartItemLookUp.Gone($"{product.Name} is sold out, so it was taken out of your cart.");
+        }
+
+        return new CartItemLookUp(
+            product.Name,
+            product.Category,
+            $"/Products/Details/{product.ProductId}",
+            PriceTag.ForProduct(product.Price, product.MemberPrice),
+            Cart.PriceYouPay(product.Price, product.MemberPrice),
+            // Never more than the order API takes of one item (CAR-103).
+            Cart.LimitPerLine(product.StockQuantity));
+    }
+
+    // Tickets: the event's name, date, venue, the ticket type's price, and the seats it can hold.
+    private async Task<CartItemLookUp> FindTicketAsync(Cart cart, CartItem item, bool isCurrentMember, Dictionary<int, EventInfo?> events, CancellationToken cancellationToken)
+    {
         if (item.EventId is not int eventId)
         {
             return CartItemLookUp.Gone("An item in your cart is no longer sold, so it was taken out.");
         }
 
-        if (!events.TryGetValue(eventId, out var eventInfo))
-        {
-            var dto = await eventsApi.GetAsync(eventId, cancellationToken);
-            eventInfo = dto is null ? null : EventMapping.ToEventInfo(dto);
-            events[eventId] = eventInfo;
-        }
-
+        var eventInfo = await LoadEventAsync(eventId, events, cancellationToken);
         var ticketType = eventInfo?.TicketTypes.FirstOrDefault(type => type.IsActive && type.TicketTypeId == item.ProductId);
         if (eventInfo is null || !eventInfo.IsActive || ticketType is null)
         {
@@ -127,6 +128,19 @@ public sealed class CartLoader(ProductsApiClient productsApi, EventsApiClient ev
             // The website only knows the event's capacity. The order API (CAR-91) checks the real
             // seats left when the order is placed and names the event if there aren't enough.
             Cart.LimitPerLine(cart.MaxTickets(eventId, item.ProductId, eventInfo.TicketCapacity)));
+    }
+
+    // Each event is fetched once per cart, even when several ticket types are in it.
+    private async Task<EventInfo?> LoadEventAsync(int eventId, Dictionary<int, EventInfo?> events, CancellationToken cancellationToken)
+    {
+        if (!events.TryGetValue(eventId, out var eventInfo))
+        {
+            var dto = await eventsApi.GetAsync(eventId, cancellationToken);
+            eventInfo = dto is null ? null : EventMapping.ToEventInfo(dto);
+            events[eventId] = eventInfo;
+        }
+
+        return eventInfo;
     }
 }
 

@@ -22,13 +22,13 @@ public class CheckoutModel(
     ILogger<CheckoutModel> logger) : PageModel
 {
     /// <summary>TempData key that carries the placed order to the confirmation page.</summary>
-    public const string PlacedOrderKey = "PlacedOrder";
+    public static string PlacedOrderKey => "PlacedOrder";
 
     /// <summary>Shown when the API can't be reached or answers with an error we didn't expect.</summary>
-    public const string CouldNotPlace = "We couldn't place your order right now. Your cart is still saved, so please try again in a few minutes.";
+    public static string CouldNotPlace => "We couldn't place your order right now. Your cart is still saved, so please try again in a few minutes.";
 
     /// <summary>Shown when the cart changed while it was checked again, so the order wasn't sent.</summary>
-    public const string CartChanged = "Your cart changed since you last looked. Check it below, then place your order again.";
+    public static string CartChanged => "Your cart changed since you last looked. Check it below, then place your order again.";
 
     private readonly CartLoader _loader = new(productsApi, eventsApi);
 
@@ -105,23 +105,38 @@ public class CheckoutModel(
             return Page();
         }
 
+        var response = await SendOrderAsync(cart, cancellationToken);
+        if (response is null)
+        {
+            ErrorMessage = CouldNotPlace;
+            return Page();
+        }
+
+        return Answer(response, cart);
+    }
+
+    // Sends the cart's ids and quantities to the order API. Null when the API couldn't be reached.
+    private async Task<PlaceOrderResponse?> SendOrderAsync(Cart cart, CancellationToken cancellationToken)
+    {
         var request = new PlaceOrderRequest(cart.Items
             .Select(item => new OrderLineRequest(item.ProductId, item.Quantity))
             .ToList());
 
-        PlaceOrderResponse response;
         try
         {
-            response = await ordersApi.PlaceAsync(request, cancellationToken);
+            return await ordersApi.PlaceAsync(request, cancellationToken);
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException
             || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
         {
             logger.LogError(ex, "Couldn't place an order with CCOS.Api.");
-            ErrorMessage = CouldNotPlace;
-            return Page();
+            return null;
         }
+    }
 
+    // What the page does with the API's answer: confirmation, Log in again, or a message on this page.
+    private IActionResult Answer(PlaceOrderResponse response, Cart cart)
+    {
         if (response.IsPlaced)
         {
             HttpContext.ClearCart();

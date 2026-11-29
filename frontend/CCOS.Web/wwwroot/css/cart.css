@@ -278,10 +278,10 @@
 }
 
 /* The line that stopped the order (sold out, members only). */
-.checkout-line--problem {
+.checkout-line-problem {
     border-color: var(--maroon);
     box-shadow: inset 4px 0 0 var(--maroon);
-    background: #fdf6f7;
+    background: rgb(253 246 247);
 }
 
 .checkout-line-qty {
@@ -294,7 +294,7 @@
     margin: 0 0 var(--s4);
     padding: var(--s3);
     border-radius: var(--r-sm);
-    background: #fff7e0;
+    background: rgb(255 247 224);
     font-size: 0.9rem;
 }
 
@@ -303,7 +303,7 @@
     margin: var(--s5) auto;
     padding: var(--s6) var(--s5);
     border: 1px solid var(--divider);
-    border-top: 4px solid #28613b;
+    border-top: 4px solid rgb(40 97 59);
     border-radius: var(--r-sm);
     background: var(--raised);
     text-align: center;
@@ -314,7 +314,7 @@
     height: 3rem;
     margin-bottom: var(--s2);
     fill: none;
-    stroke: #28613b;
+    stroke: rgb(40 97 59);
     stroke-width: 1.75;
     stroke-linecap: round;
     stroke-linejoin: round;

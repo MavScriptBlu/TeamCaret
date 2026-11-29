@@ -18,7 +18,7 @@ public sealed class OrdersApiClient(HttpClient http)
     /// </summary>
     /// <param name="request">The cart's product or ticket type ids and quantities.</param>
     /// <param name="cancellationToken">Stops the call when the visitor leaves.</param>
-    public async Task<PlaceOrderResponse> PlaceAsync(PlaceOrderRequest request, CancellationToken cancellationToken = default)
+    public async Task<PlaceOrderResponse> PlaceAsync(PlaceOrderRequest request, CancellationToken cancellationToken)
     {
         using var response = await http.PostAsJsonAsync("api/orders", request, cancellationToken);
         if (response.StatusCode == HttpStatusCode.Created)
@@ -28,34 +28,38 @@ public sealed class OrdersApiClient(HttpClient http)
             return new PlaceOrderResponse(order, response.StatusCode, null, null);
         }
 
-        // 403 and 409 answers are problem details: a "detail" sentence that names the item, and
-        // the item's "productId" so the page can point at the right cart line.
-        string? message = null;
-        int? productId = null;
+        var (message, productId) = await ReadProblemAsync(response, cancellationToken);
+        return new PlaceOrderResponse(null, response.StatusCode, message, productId);
+    }
+
+    // 403 and 409 answers are problem details: a "detail" sentence that names the item, and the
+    // item's "productId" so the page can point at the right cart line. Anything else (an empty
+    // 401, say) gives nulls: the status code is enough.
+    private static async Task<(string? Message, int? ProductId)> ReadProblemAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
         try
         {
             await using var body = await response.Content.ReadAsStreamAsync(cancellationToken);
             using var problem = await JsonDocument.ParseAsync(body, cancellationToken: cancellationToken);
-            if (problem.RootElement.ValueKind == JsonValueKind.Object)
+            var root = problem.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
             {
-                if (problem.RootElement.TryGetProperty("detail", out var detail) && detail.ValueKind == JsonValueKind.String)
-                {
-                    message = detail.GetString();
-                }
-
-                if (problem.RootElement.TryGetProperty("productId", out var id) && id.ValueKind == JsonValueKind.Number)
-                {
-                    productId = id.GetInt32();
-                }
+                return (null, null);
             }
+
+            return (StringProperty(root, "detail"), NumberProperty(root, "productId"));
         }
         catch (JsonException)
         {
-            // Not a problem-details body (an empty 401, say): the status code is enough.
+            return (null, null);
         }
-
-        return new PlaceOrderResponse(null, response.StatusCode, message, productId);
     }
+
+    private static string? StringProperty(JsonElement root, string name) =>
+        root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    private static int? NumberProperty(JsonElement root, string name) =>
+        root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetInt32() : null;
 }
 
 /// <summary>

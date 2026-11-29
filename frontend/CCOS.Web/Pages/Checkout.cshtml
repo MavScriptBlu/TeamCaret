@@ -41,7 +41,7 @@
                     @foreach (var line in Model.Lines)
                     {
                         var isProblem = line.Key == Model.ProblemKey;
-                        <li class="checkout-line @(isProblem ? "checkout-line--problem" : null)" aria-invalid="@(isProblem ? "true" : null)">
+                        <li class="checkout-line @(isProblem ? "checkout-line-problem" : null)" aria-invalid="@(isProblem ? "true" : null)">
                             <div class="cart-line-info">
                                 <a class="cart-line-name" href="@line.Href">@line.Name</a>
                                 <p class="cart-line-detail">@line.Detail</p>

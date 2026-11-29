@@ -169,7 +169,7 @@ public sealed class Cart
     /// The most one cart line can hold, whatever the stock or seats (CAR-103): the order API takes
     /// at most this many of one item (OrderLineRequest.MaxQuantity), so the cart stops there too.
     /// </summary>
-    public const int MaxPerLine = CCOS.Shared.OrderLineRequest.MaxQuantity;
+    public static int MaxPerLine => CCOS.Shared.OrderLineRequest.MaxQuantity;
 
     /// <summary>
     /// What one cart line may hold: the stock or seats left, but never more than <see cref="MaxPerLine"/>.
