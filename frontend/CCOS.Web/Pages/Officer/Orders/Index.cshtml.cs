@@ -78,40 +78,7 @@ public sealed class IndexModel(OrdersApiClient ordersApi, ILogger<IndexModel> lo
                 id,
                 new ChangeOrderStatusRequest(nextStatus, rowVersion),
                 cancellationToken);
-
-            if (response.IsSuccessStatusCode)
-            {
-                if (nextStatus == OrderStatuses.Paid)
-                {
-                    TempData["OrderMessage"] = "Order marked as paid.";
-                }
-                else if (nextStatus == OrderStatuses.PickedUp)
-                {
-                    TempData["OrderMessage"] = "Order marked as picked up.";
-                }
-                else if (nextStatus == OrderStatuses.Canceled)
-                {
-                    TempData["OrderMessage"] = "Order canceled. Merchandise stock and event seats were returned; no payment refund was issued.";
-                }
-                else
-                {
-                    throw new InvalidOperationException($"Unhandled order status: {nextStatus}.");
-                }
-            }
-            else if (response.StatusCode == HttpStatusCode.Conflict)
-            {
-                logger.LogInformation("Order {OrderId} status change to {Status} conflicted.", id, nextStatus);
-                TempData["OrderError"] = "This order changed or that status change is not allowed. Refresh the list and try again.";
-            }
-            else if (response.StatusCode == HttpStatusCode.NotFound)
-            {
-                TempData["OrderError"] = "That order could not be found. Refresh the list and try again.";
-            }
-            else
-            {
-                logger.LogWarning("Failed to change order {OrderId} to {Status}. Status code: {StatusCode}", id, nextStatus, response.StatusCode);
-                TempData["OrderError"] = "The order could not be updated. Please try again.";
-            }
+            HandleStatusResponse(response, id, nextStatus);
         }
         catch (HttpRequestException ex)
         {
@@ -125,6 +92,51 @@ public sealed class IndexModel(OrdersApiClient ordersApi, ILogger<IndexModel> lo
         }
 
         return RedirectToList(filter);
+    }
+
+    private void HandleStatusResponse(HttpResponseMessage response, int orderId, string nextStatus)
+    {
+        if (response.IsSuccessStatusCode)
+        {
+            TempData["OrderMessage"] = SuccessMessageFor(nextStatus);
+            return;
+        }
+
+        if (response.StatusCode == HttpStatusCode.Conflict)
+        {
+            logger.LogInformation("Order {OrderId} status change to {Status} conflicted.", orderId, nextStatus);
+            TempData["OrderError"] = "This order changed or that status change is not allowed. Refresh the list and try again.";
+            return;
+        }
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            TempData["OrderError"] = "That order could not be found. Refresh the list and try again.";
+            return;
+        }
+
+        logger.LogWarning("Failed to change order {OrderId} to {Status}. Status code: {StatusCode}", orderId, nextStatus, response.StatusCode);
+        TempData["OrderError"] = "The order could not be updated. Please try again.";
+    }
+
+    private static string SuccessMessageFor(string status)
+    {
+        if (status == OrderStatuses.Paid)
+        {
+            return "Order marked as paid.";
+        }
+
+        if (status == OrderStatuses.PickedUp)
+        {
+            return "Order marked as picked up.";
+        }
+
+        if (status == OrderStatuses.Canceled)
+        {
+            return "Order canceled. Merchandise stock and event seats were returned; no payment refund was issued.";
+        }
+
+        throw new InvalidOperationException($"Unhandled order status: {status}.");
     }
 
     private IActionResult RedirectToList(string? status) =>
