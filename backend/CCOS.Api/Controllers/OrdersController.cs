@@ -187,8 +187,11 @@ public class OrdersController(
             order.RowVersion);
     }
 
-    private static bool IsKnownStatus(string status) => status is
-        OrderStatuses.Pending or OrderStatuses.Paid or OrderStatuses.PickedUp or OrderStatuses.Canceled;
+    private static bool IsKnownStatus(string status) =>
+        status == OrderStatuses.Pending
+        || status == OrderStatuses.Paid
+        || status == OrderStatuses.PickedUp
+        || status == OrderStatuses.Canceled;
 
     /// <summary>The event a ticket line is for, or null for merch.</summary>
     private static int? EventIdFor(OrderLine line) => line.TicketRegistrations.FirstOrDefault()?.EventId;

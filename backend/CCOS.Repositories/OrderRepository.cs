@@ -15,11 +15,14 @@ namespace CCOS.Repositories;
 public sealed class OrderRepository(AppDbContext db, TicketBookingRepository ticketBookings)
 {
     /// <summary>The status every new order starts in. An officer marks it paid later.</summary>
-    public const string PendingStatus = OrderStatuses.Pending;
+    public static readonly string PendingStatus = OrderStatuses.Pending;
+
+    public Task<IReadOnlyList<Order>> ListForOfficerAsync(CancellationToken cancellationToken) =>
+        ListForOfficerAsync(null, cancellationToken);
 
     public async Task<IReadOnlyList<Order>> ListForOfficerAsync(
-        string? status = null,
-        CancellationToken cancellationToken = default)
+        string? status,
+        CancellationToken cancellationToken)
     {
         IQueryable<Order> orders = db.Orders
             .AsNoTracking()
@@ -81,7 +84,7 @@ public sealed class OrderRepository(AppDbContext db, TicketBookingRepository tic
             int ticketQuantity = await RestoreMerchandiseStockAsync(order.OrderLines, cancellationToken);
             int canceledTickets = await ticketBookings.CancelOrderRegistrationsInCurrentTransactionAsync(
                 orderId,
-                cancellationToken: cancellationToken);
+                cancellationToken);
 
             if (ticketQuantity != canceledTickets)
             {
@@ -102,7 +105,7 @@ public sealed class OrderRepository(AppDbContext db, TicketBookingRepository tic
     {
         List<(int ProductId, int Quantity)> groupedLines = orderLines
             .GroupBy(line => line.ProductId)
-            .Select(group => (group.Key, group.Aggregate(0, (total, line) => checked(total + line.Quantity))))
+            .Select(group => (group.Key, group.Aggregate(0, (total, line) => total + line.Quantity)))
             .ToList();
 
         if (groupedLines.Count == 0)

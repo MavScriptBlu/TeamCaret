@@ -16,6 +16,20 @@ namespace CCOS.Api.Tests;
 public sealed class OfficerOrdersControllerTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncLifetime
 {
     private static readonly string TestSecret = $"T{Guid.NewGuid():N}!a1";
+
+    public static TheoryData<string> CancelableOrderStatuses => new()
+    {
+        OrderStatuses.Pending,
+        OrderStatuses.Paid,
+    };
+
+    public static TheoryData<string, string> IllegalStatusTransitions => new()
+    {
+        { OrderStatuses.Canceled, OrderStatuses.Paid },
+        { OrderStatuses.PickedUp, OrderStatuses.Canceled },
+        { OrderStatuses.Pending, OrderStatuses.PickedUp },
+    };
+
     private readonly WebApplicationFactory<Program> _baseFactory;
     private WebApplicationFactory<Program> _factory = null!;
     private SqliteConnection _connection = null!;
@@ -107,8 +121,7 @@ public sealed class OfficerOrdersControllerTests : IClassFixture<WebApplicationF
     }
 
     [Theory]
-    [InlineData(OrderStatuses.Pending)]
-    [InlineData(OrderStatuses.Paid)]
+    [MemberData(nameof(CancelableOrderStatuses))]
     public async Task Cancel_returns_merchandise_and_seats_once(string currentStatus)
     {
         int orderId = currentStatus == OrderStatuses.Pending ? _orderId : _paidOrderId;
@@ -125,9 +138,7 @@ public sealed class OfficerOrdersControllerTests : IClassFixture<WebApplicationF
     }
 
     [Theory]
-    [InlineData(OrderStatuses.Canceled, OrderStatuses.Paid)]
-    [InlineData(OrderStatuses.PickedUp, OrderStatuses.Canceled)]
-    [InlineData(OrderStatuses.Pending, OrderStatuses.PickedUp)]
+    [MemberData(nameof(IllegalStatusTransitions))]
     public async Task ChangeStatus_rejects_illegal_transition(string initialStatus, string nextStatus)
     {
         int orderId = initialStatus == OrderStatuses.Pending ? _orderId : _paidOrderId;

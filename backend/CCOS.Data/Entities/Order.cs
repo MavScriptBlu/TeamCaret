@@ -26,12 +26,11 @@ public class Order
 
     public bool TryTransitionTo(string nextStatus)
     {
-        bool allowed = Status switch
-        {
-            OrderStatuses.Pending => nextStatus is OrderStatuses.Paid or OrderStatuses.Canceled,
-            OrderStatuses.Paid => nextStatus is OrderStatuses.PickedUp or OrderStatuses.Canceled,
-            _ => false,
-        };
+        bool allowed =
+            (Status == OrderStatuses.Pending
+                && (nextStatus == OrderStatuses.Paid || nextStatus == OrderStatuses.Canceled))
+            || (Status == OrderStatuses.Paid
+                && (nextStatus == OrderStatuses.PickedUp || nextStatus == OrderStatuses.Canceled));
 
         if (!allowed)
         {

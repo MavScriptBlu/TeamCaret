@@ -63,13 +63,10 @@ else
 		<ul class="venues-grid">
 			@foreach (var order in Model.Orders)
 			{
-				var statusClass = order.Status switch
-				{
-					OrderStatuses.Pending => "is-pending",
-					OrderStatuses.Paid => "is-paid",
-					OrderStatuses.PickedUp => "is-picked-up",
-					_ => "is-canceled",
-				};
+				var statusClass = order.Status == OrderStatuses.Pending ? "is-pending"
+					: order.Status == OrderStatuses.Paid ? "is-paid"
+					: order.Status == OrderStatuses.PickedUp ? "is-picked-up"
+					: "is-canceled";
 				<li>
 					<article class="venue-card order-card" aria-labelledby="order-title-@order.OrderId">
 						<div class="venue-card-body">
@@ -90,7 +87,7 @@ else
 							</div>
 							<p class="order-total"><strong>Total charged:</strong> @Money.Format(order.TotalAmount)</p>
 						</div>
-						@if (order.Status is OrderStatuses.Pending or OrderStatuses.Paid)
+						@if (order.Status == OrderStatuses.Pending || order.Status == OrderStatuses.Paid)
 						{
 							<div class="venue-card-actions">
 								@if (order.Status == OrderStatuses.Pending)

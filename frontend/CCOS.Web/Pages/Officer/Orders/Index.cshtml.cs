@@ -81,13 +81,22 @@ public sealed class IndexModel(OrdersApiClient ordersApi, ILogger<IndexModel> lo
 
             if (response.IsSuccessStatusCode)
             {
-                TempData["OrderMessage"] = nextStatus switch
+                if (nextStatus == OrderStatuses.Paid)
                 {
-                    OrderStatuses.Paid => "Order marked as paid.",
-                    OrderStatuses.PickedUp => "Order marked as picked up.",
-                    OrderStatuses.Canceled => "Order canceled. Merchandise stock and event seats were returned; no payment refund was issued.",
-                    _ => throw new InvalidOperationException($"Unhandled order status: {nextStatus}."),
-                };
+                    TempData["OrderMessage"] = "Order marked as paid.";
+                }
+                else if (nextStatus == OrderStatuses.PickedUp)
+                {
+                    TempData["OrderMessage"] = "Order marked as picked up.";
+                }
+                else if (nextStatus == OrderStatuses.Canceled)
+                {
+                    TempData["OrderMessage"] = "Order canceled. Merchandise stock and event seats were returned; no payment refund was issued.";
+                }
+                else
+                {
+                    throw new InvalidOperationException($"Unhandled order status: {nextStatus}.");
+                }
             }
             else if (response.StatusCode == HttpStatusCode.Conflict)
             {
@@ -121,8 +130,11 @@ public sealed class IndexModel(OrdersApiClient ordersApi, ILogger<IndexModel> lo
     private IActionResult RedirectToList(string? status) =>
         RedirectToPage("/Officer/Orders/Index", new { status });
 
-    private static string? NormalizeStatus(string? status) => status is
-        OrderStatuses.Pending or OrderStatuses.Paid or OrderStatuses.PickedUp or OrderStatuses.Canceled
+    private static string? NormalizeStatus(string? status) =>
+        status == OrderStatuses.Pending
+        || status == OrderStatuses.Paid
+        || status == OrderStatuses.PickedUp
+        || status == OrderStatuses.Canceled
             ? status
             : null;
 }

@@ -131,10 +131,19 @@ public sealed class TicketBookingRepository(AppDbContext db)
     /// <exception cref="InvalidOperationException">
     /// An event has fewer tickets sold than the number being canceled, which means the counts are out of sync.
     /// </exception>
+    public Task<int> CancelOrderRegistrationsAsync(int orderId) =>
+        CancelOrderRegistrationsAsync(orderId, CancellationToken.None);
+
+    public Task<int> CancelOrderRegistrationsAsync(int orderId, CancellationToken cancellationToken) =>
+        CancelOrderRegistrationsAsync(orderId, null, cancellationToken);
+
+    public Task<int> CancelOrderRegistrationsAsync(int orderId, DateTime? canceledAtUtc) =>
+        CancelOrderRegistrationsAsync(orderId, canceledAtUtc, CancellationToken.None);
+
     public async Task<int> CancelOrderRegistrationsAsync(
         int orderId,
-        DateTime? canceledAtUtc = null,
-        CancellationToken cancellationToken = default)
+        DateTime? canceledAtUtc,
+        CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var canceled = await CancelOrderRegistrationsInCurrentTransactionAsync(
@@ -148,10 +157,15 @@ public sealed class TicketBookingRepository(AppDbContext db)
     /// <summary>
     /// Cancels every purchased ticket and releases seats inside the caller's transaction.
     /// </summary>
+    public Task<int> CancelOrderRegistrationsInCurrentTransactionAsync(
+        int orderId,
+        CancellationToken cancellationToken) =>
+        CancelOrderRegistrationsInCurrentTransactionAsync(orderId, null, cancellationToken);
+
     public async Task<int> CancelOrderRegistrationsInCurrentTransactionAsync(
         int orderId,
-        DateTime? canceledAtUtc = null,
-        CancellationToken cancellationToken = default)
+        DateTime? canceledAtUtc,
+        CancellationToken cancellationToken)
     {
         if (db.Database.CurrentTransaction is null)
         {
