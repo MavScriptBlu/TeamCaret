@@ -28,6 +28,18 @@ Database and design decisions, newest first.
 - `docs/DEPLOYMENT.md`, `docs/README.md` and `README.md` now point to it.
 - Docs only, no code changes, so no tests to run.
 
+## 2026-11-25 · CAR-93 Checkout
+
+- Checkout is live: Cart → **Checkout** → one more look at the items and total → **Place order** → confirmation page with the order number, items, total and "Pending (pay in person)". No online payment (CAR-87): reserve now, pay in person.
+- `/Checkout` and `/Checkout/Confirmation` need a sign-in (`[Authorize]`). A visitor who isn't signed in goes to Log in ("Log in first") and comes back to checkout with the same cart.
+- Place order checks the cart again with the API first. If anything sold out or went over the stock since the visitor looked, nothing is sent: the cart is fixed, the page explains what changed, and they place the order again.
+- The order goes to `POST /api/orders` (CAR-91) through the new `OrdersApiClient` (bearer token added by `ApiBearerTokenHandler`). Only ids and quantities are sent; the API sets the prices.
+- Placed: the cart is emptied and the order is handed to the confirmation page through TempData (refreshing it later shows a short "your order was placed" message; past orders come with My orders, CAR-95). 409 or 403: the cart stays, the item is outlined, and the page shows the API's own sentence as is, since it already names the item ("CTF Night doesn't have enough seats left for this order."). Changed after Blu's review, so it lines up with #215. 401: back to Log in. API down: "We couldn't place your order right now", cart untouched.
+- Decision: the Cart page's loading code moved into `CartLoader` (in `Pages/`), so Cart and Checkout check items exactly the same way. No change to how the Cart page behaves.
+- From Blu's second review: the Place order button turns off after the first click (`checkout-place-order.js`), so a double click can't order twice. If the saved order's total differs from the checkout page's (the page prices from the sign-in, the API checks membership fresh), the confirmation page says so. A 400 from the API says to check the cart instead of "try again in a few minutes."
+- CAR-103 (bug from Blu's review): one cart line never holds more than 100, the most the order API takes of one item (`Cart.MaxPerLine` = `OrderLineRequest.MaxQuantity`). It applies to Add to cart on the product and event pages, the Qty boxes, and the Cart page's Update. Going over says "You can order up to 100 of one item at a time", and a cart line already over 100 is lowered with a note.
+- Tests: `CheckoutModelTests` covers the review, a placed order (cart emptied, confirmation handed over), sold out (cart kept, item named), API down, a cart that changed, an expired sign-in, the problem messages, and the confirmation page.
+
 ## 2026-11-20 · CAR-91 quantity limit after merging repeated lines
 
 - Review note on PR #211: the 1 to 100 quantity check ran on each line before lines for the same product were added together, so a hand-made request (say three lines of 100 shirts) could order 300 of one thing.

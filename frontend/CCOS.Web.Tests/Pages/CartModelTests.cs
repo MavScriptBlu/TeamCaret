@@ -76,6 +76,22 @@ public class CartModelTests
     }
 
     [Fact]
+    public async Task A_line_over_100_is_lowered_to_100_even_with_more_in_stock()
+    {
+        // CAR-103: the order API takes at most 100 of one item.
+        var http = CartTestContext.Attach(_model, CartWith(new CartItem(CartItemKind.Product, 1, null, 120)));
+        RespondWithProduct(new ProductDto(1, "Swag", "Club T-Shirt", null, 20m, null, 500, true));
+
+        await _model.OnGetAsync(CancellationToken.None);
+
+        CartLine line = Assert.Single(_model.Lines);
+        Assert.Equal(100, line.Quantity);
+        Assert.Equal(100, line.MaxQuantity);
+        Assert.Equal("You can order up to 100 Club T-Shirt at a time, so your cart now has 100.", Assert.Single(_model.Notices));
+        Assert.Equal(100, http.GetCart().QuantityOf(CartItemKind.Product, 1));
+    }
+
+    [Fact]
     public async Task A_product_that_is_no_longer_sold_is_taken_out()
     {
         var http = CartTestContext.Attach(_model, CartWith(new CartItem(CartItemKind.Product, 1, null, 2)));

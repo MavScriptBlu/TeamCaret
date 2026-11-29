@@ -99,7 +99,7 @@
                            name="quantity"
                            type="number"
                            min="1"
-                           max="@product.StockQuantity"
+                           max="@Cart.LimitPerLine(product.StockQuantity)"
                            value="1"
                            required />
                 </div>
