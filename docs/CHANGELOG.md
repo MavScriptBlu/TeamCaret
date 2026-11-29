@@ -12,6 +12,12 @@ Database and design decisions, newest first.
 - Decision: the page has its own small `MyOrdersApiClient`, so this story doesn't depend on checkout's `OrdersApiClient` (CAR-93, #219) and the two PRs can merge in either order.
 - Tests: `MyOrdersApiTests` (only your own orders, newest first, ticket lines name their event, empty list, 401) and `MyOrdersModelTests` (orders and statuses, upcoming events, past or removed events left out, empty state, API down).
 
+## 2026-11-25 · Order errors say the item's name, not its id
+
+- From Dylan's PR 211 review note: when a cart item got removed, `POST /api/orders` said "Item 12 isn't for sale anymore." Nobody knows what item 12 is.
+- Now it looks the name up past the active-products filter (just for the message) and says "Club Shirt isn't for sale anymore." A removed ticket type says its event instead ("Tickets for CTF Night aren't on sale anymore."), since every ticket type is called something like "General".
+- An id that never existed (a hand-made request) gets "One of the items in your cart isn't for sale anymore." The body still has `productId`, so checkout (CAR-93) can point at the right line.
+- Tests: the removed-product test now checks the name and that the id isn't in the sentence, plus new tests for a removed ticket type and a made-up id. All API (149), Data (86) and Web (206) tests passed.
 ## 2026-11-26 · CAR-98 / CAR-53 CCOS is live on Azure
 
 - CCOS is up on Azure and both `/health` pages say Healthy. The live site is <https://ccos-web-caret26.azurewebsites.net/>.
@@ -31,6 +37,14 @@ Database and design decisions, newest first.
 - Uses our subscription, **SA_Caret_Fall26** (CAR-53). It shows "Specified access", so the guide says how to check our role and what to do if a create step gets refused. The subscription ID stays out of the repo since the repo is public. Names and region are still **TBD**.
 - `docs/DEPLOYMENT.md`, `docs/README.md` and `README.md` now point to it.
 - Docs only, no code changes, so no tests to run.
+
+## 2026-11-20 · CAR-91 quantity limit after merging repeated lines
+
+- Review note on PR #211: the 1 to 100 quantity check ran on each line before lines for the same product were added together, so a hand-made request (say three lines of 100 shirts) could order 300 of one thing.
+- Decision: `OrdersController` now adds repeated lines together first, then checks each product's total against `OrderLineRequest.MaxQuantity`. Over the limit is a 400 validation problem that names the item and its total. Nothing is saved.
+- Why in the controller: that's where the other 400s come from, and it keeps the limit in one place (`CCOS.Shared`) instead of copying it into the repository.
+- Known follow-up, left as is on purpose: the "Item {id} isn't for sale anymore" 409 shows the raw id. Checkout can swap in the name using the `productId` it gets back, so that's fine for now.
+- Test: `Repeated_lines_that_add_up_to_more_than_100_are_a_400` (60 + 60 of one product is a 400 and saves nothing; it failed before the fix) and `Repeated_lines_that_add_up_to_exactly_100_are_still_checked_against_stock` (50 + 50 passes the limit and hits the stock check). API tests: 145 passed; the 4 PostgreSQL Testcontainers tests need Docker and couldn't run in this environment.
 
 ## 2026-11-18 · CAR-91 place an order (merch and tickets in one checkout)
 
