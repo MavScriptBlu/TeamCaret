@@ -11,6 +11,7 @@ Database and design decisions, newest first.
 - Decision: an RSVP is a normal order of one free ticket (`RsvpRepository` calls `OrderRepository.PlaceOrderAsync`), so seats, members-only events and start times are checked exactly like checkout. Someone already going isn't booked twice. Paid tickets aren't RSVPs, so Cancel RSVP leaves them alone (officers handle those, CAR-96).
 - New endpoints: `GET`, `POST` and `DELETE /api/events/{id}/rsvp` (status, RSVP, cancel). They skip the anti-forgery check on purpose, like `POST /api/orders`: the API only takes bearer tokens (CAR-83).
 - `EventDto` gets `TicketsSold` (last and optional, so older callers keep working), so the event page can say "Sold out".
+- CAR-102 (bug from Blu's review): the cart now counts sold seats. `EventInfo.SeatsLeft` (capacity less `TicketsSold`) is used by Add to cart, the Qty box, `CartLoader` and the RSVP button, so a sold out event says "Sold out." and can't go in the cart, and a ticket line over the seats left is lowered with a note. The order API still checks again when the order is placed.
 - Tests: `RsvpApiTests` (RSVP holds a seat, no double booking, sold out, members only, paid refused, cancel gives the seat back and cancels the order, nothing to cancel, 401) and `RsvpTests` on the website (what the button shows, free RSVP, paid goes to the cart, refused, signed out, cancel, API down).
 
 ## 2026-11-26 · CAR-98 / CAR-53 CCOS is live on Azure

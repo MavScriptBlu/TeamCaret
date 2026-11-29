@@ -92,6 +92,19 @@ public class CartModelTests
     }
 
     [Fact]
+    public async Task Tickets_over_the_seats_left_are_lowered()
+    {
+        // CAR-102: seats left is capacity less tickets sold.
+        var http = CartTestContext.Attach(_model, CartWith(new CartItem(CartItemKind.Ticket, 12, 5, 4)));
+        RespondWithEvent(GameNight(capacity: 10, new TicketTypeDto(12, "General", 5m, null, true)) with { TicketsSold = 8 });
+
+        await _model.OnGetAsync(CancellationToken.None);
+
+        Assert.Equal(2, Assert.Single(_model.Lines).Quantity);
+        Assert.Equal(2, http.GetCart().QuantityOf(CartItemKind.Ticket, 12));
+    }
+
+    [Fact]
     public async Task A_product_that_is_no_longer_sold_is_taken_out()
     {
         var http = CartTestContext.Attach(_model, CartWith(new CartItem(CartItemKind.Product, 1, null, 2)));

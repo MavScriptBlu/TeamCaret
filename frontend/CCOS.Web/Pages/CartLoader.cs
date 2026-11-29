@@ -125,9 +125,9 @@ public sealed class CartLoader(ProductsApiClient productsApi, EventsApiClient ev
             $"/Events/Details/{eventInfo.EventId}",
             PriceTag.ForProduct(ticketType.Price, ticketType.MemberPrice),
             Cart.PriceYouPay(ticketType.Price, ticketType.MemberPrice),
-            // The website only knows the event's capacity. The order API (CAR-91) checks the real
-            // seats left when the order is placed and names the event if there aren't enough.
-            Cart.LimitPerLine(cart.MaxTickets(eventId, item.ProductId, eventInfo.TicketCapacity)));
+            // Seats left counts tickets already reserved (CAR-102). The order API (CAR-91) checks
+            // again when the order is placed, in case someone else got there first.
+            Cart.LimitPerLine(cart.MaxTickets(eventId, item.ProductId, eventInfo.SeatsLeft)));
     }
 
     // Each event is fetched once per cart, even when several ticket types are in it.

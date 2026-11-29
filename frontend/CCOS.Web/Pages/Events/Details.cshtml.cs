@@ -125,7 +125,7 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
         var cart = HttpContext.GetCart();
         TicketsInCart = cart.TicketsFor(Event.EventId);
         // Never more than the order API takes of one item at a time (CAR-103).
-        MaxMoreTickets = Cart.LimitPerLine(Math.Max(0, Event.TicketCapacity - TicketsInCart));
+        MaxMoreTickets = Cart.LimitPerLine(Math.Max(0, Event.SeatsLeft - TicketsInCart));
         NoTicketsReason = WhyNoTickets(Event, User.IsCurrentMember(), DateTime.UtcNow)
             ?? (MaxMoreTickets == 0 ? "Your cart already has all the seats left for this event." : null);
         if (NoTicketsReason is null)
@@ -305,7 +305,7 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
             return RsvpView.Going;
         }
 
-        if (eventInfo.TicketsSold >= eventInfo.TicketCapacity)
+        if (eventInfo.SeatsLeft <= 0)
         {
             return RsvpView.SoldOut;
         }
@@ -390,9 +390,8 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
         }
 
         var cart = HttpContext.GetCart();
-        // Seats left is the event's capacity for now. Tickets that have been ordered will count
-        // against it once orders exist (CAR-91).
-        var max = Cart.LimitPerLine(cart.MaxTickets(eventId, ticketTypeId, eventInfo.TicketCapacity));
+        // Seats left counts tickets already reserved (CAR-102), so a sold out event can't go in the cart.
+        var max = Cart.LimitPerLine(cart.MaxTickets(eventId, ticketTypeId, eventInfo.SeatsLeft));
         if (max == 0 && cart.TicketsFor(eventId) > 0)
         {
             TempData[CartMessages.ErrorKey] = "Your cart already has all the seats left for this event.";
@@ -435,7 +434,7 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
             return "Members only: log in as a current member to get tickets.";
         }
 
-        if (eventInfo.TicketCapacity <= 0)
+        if (eventInfo.SeatsLeft <= 0)
         {
             return "Sold out.";
         }

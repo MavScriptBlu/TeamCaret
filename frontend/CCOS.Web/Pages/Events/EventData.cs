@@ -29,7 +29,14 @@ public record EventInfo(
     string VenueName,
     IReadOnlyList<TicketTypeInfo> TicketTypes,
     IReadOnlyList<string> Categories,
-    int TicketsSold = 0);
+    int TicketsSold = 0)
+{
+    /// <summary>
+    /// Seats still open: the capacity less the tickets already reserved (CAR-102). Never below 0.
+    /// The cart, Add to cart and the RSVP button all use this, so a sold out event can't go in the cart.
+    /// </summary>
+    public int SeatsLeft => Math.Max(0, TicketCapacity - TicketsSold);
+}
 
 /// <summary>
 /// One ticket type for an event, for example "General" at $5 with a $0 member price.
