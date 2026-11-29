@@ -52,7 +52,7 @@ public class MyOrdersModel(MyOrdersApiClient ordersApi, EventsApiClient eventsAp
     /// orders paid, picked up or canceled (CAR-96); anything new shows as the API sends it.
     /// </summary>
     /// <param name="status">The order's status from the API.</param>
-    public static string StatusText(string status) => status switch
+    public static string DescribeStatus(string status) => status switch
     {
         "Pending" => "Pending (pay in person)",
         "Paid" => "Paid",
@@ -62,7 +62,7 @@ public class MyOrdersModel(MyOrdersApiClient ordersApi, EventsApiClient eventsAp
     };
 
     // A short word for the status tag's color in orders.css.
-    private static string StatusKey(string status) => StatusText(status) switch
+    private static string StatusKeyFor(string status) => DescribeStatus(status) switch
     {
         "Pending (pay in person)" => "pending",
         "Paid" => "paid",
@@ -105,8 +105,8 @@ public class MyOrdersModel(MyOrdersApiClient ordersApi, EventsApiClient eventsAp
     private static OrderSummary ToSummary(OrderDto order) => new(
         order.OrderId,
         ClubTime.ToClubTime(order.OrderDate).ToString("MMM d, yyyy · h:mm tt", CultureInfo.InvariantCulture),
-        StatusText(order.Status),
-        StatusKey(order.Status),
+        DescribeStatus(order.Status),
+        StatusKeyFor(order.Status),
         Money.Format(order.TotalAmount),
         order.Lines.Select(line => new OrderItem(line.Name, line.Quantity, Money.Format(line.LineTotal), line.EventId is not null)).ToList());
 

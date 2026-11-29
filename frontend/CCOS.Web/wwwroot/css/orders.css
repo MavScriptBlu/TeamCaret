@@ -107,11 +107,31 @@
     white-space: nowrap;
 }
 
-.order-status--pending { background: #fff7e0; color: #7a5300; }
-.order-status--paid { background: #eaf4ed; color: #28613b; }
-.order-status--pickedup { background: #e8eef8; color: #24467a; }
-.order-status--canceled { background: #f1eeee; color: var(--muted); text-decoration: line-through; }
-.order-status--other { background: #f1eeee; color: var(--text); }
+.order-status-pending {
+    background: rgb(255 247 224);
+    color: rgb(122 83 0);
+}
+
+.order-status-paid {
+    background: rgb(234 244 237);
+    color: rgb(40 97 59);
+}
+
+.order-status-pickedup {
+    background: rgb(232 238 248);
+    color: rgb(36 70 122);
+}
+
+.order-status-canceled {
+    background: rgb(241 238 238);
+    color: var(--muted);
+    text-decoration: line-through;
+}
+
+.order-status-other {
+    background: rgb(241 238 238);
+    color: var(--text);
+}
 
 .order-items li {
     display: flex;
@@ -126,8 +146,8 @@
     margin-left: var(--s1);
     padding: 0 6px;
     border-radius: 999px;
-    background: #fff7e0;
-    color: #7a5300;
+    background: rgb(255 247 224);
+    color: rgb(122 83 0);
     font-size: 0.75rem;
     font-weight: 700;
 }
@@ -182,7 +202,7 @@
     border: 1px solid var(--maroon);
     border-radius: 999px;
     background: var(--maroon);
-    color: #fff;
+    color: rgb(255 255 255);
     font-weight: 700;
     text-decoration: none;
 }
@@ -192,12 +212,12 @@
     border-color: var(--masthead);
 }
 
-.orders-button--quiet {
+.orders-button-quiet {
     background: var(--raised);
     color: var(--brand-text);
 }
 
-.orders-button--quiet:hover {
-    background: #f6eef0;
+.orders-button-quiet:hover {
+    background: rgb(246 238 240);
     border-color: var(--maroon);
 }

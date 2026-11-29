@@ -26,7 +26,7 @@ public sealed class OrderRepository(AppDbContext db, TicketBookingRepository tic
     /// </summary>
     /// <param name="customerId">Whose orders (from their login). Nobody else's orders are ever returned.</param>
     /// <param name="cancellationToken">Lets the caller stop the work early.</param>
-    public Task<List<Order>> ListForCustomerAsync(int customerId, CancellationToken cancellationToken = default) =>
+    public Task<List<Order>> ListForCustomerAsync(int customerId, CancellationToken cancellationToken) =>
         db.Orders
             .AsNoTracking()
             .Where(order => order.CustomerId == customerId)

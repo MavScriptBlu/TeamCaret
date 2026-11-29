@@ -26,7 +26,7 @@
             <p>When you check out or RSVP, it shows up here.</p>
             <div class="orders-empty-links">
                 <a class="orders-button" asp-page="/Products/Index">Shop merch</a>
-                <a class="orders-button orders-button--quiet" asp-page="/Events/Index">See events</a>
+                <a class="orders-button orders-button-quiet" asp-page="/Events/Index">See events</a>
             </div>
         </section>
     }
@@ -63,7 +63,7 @@
                                 <h3>Order #@order.OrderId</h3>
                                 <p class="order-date">@order.DateText</p>
                             </div>
-                            <span class="order-status order-status--@order.StatusKey">@order.StatusText</span>
+                            <span class="order-status order-status-@order.StatusKey">@order.StatusText</span>
                         </div>
                         <ul class="order-items">
                             @foreach (var item in order.Items)

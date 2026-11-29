@@ -14,7 +14,7 @@ public sealed class MyOrdersApiClient(HttpClient http)
     /// (including 401 when the sign-in ran out) are thrown for the page to catch.
     /// </summary>
     /// <param name="cancellationToken">Stops the call when the visitor leaves.</param>
-    public async Task<IReadOnlyList<OrderDto>> GetMineAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<OrderDto>> GetMineAsync(CancellationToken cancellationToken)
     {
         return await http.GetFromJsonAsync<List<OrderDto>>("api/orders/mine", cancellationToken) ?? [];
     }

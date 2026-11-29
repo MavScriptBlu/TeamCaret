@@ -106,9 +106,9 @@ public class MyOrdersModelTests
     [InlineData("Fulfilled", "Picked up")]
     [InlineData("Canceled", "Canceled")]
     [InlineData("OnHold", "OnHold")]
-    public void StatusText_says_each_status_in_plain_words(string status, string expected)
+    public void DescribeStatus_says_each_status_in_plain_words(string status, string expected)
     {
-        Assert.Equal(expected, MyOrdersModel.StatusText(status));
+        Assert.Equal(expected, MyOrdersModel.DescribeStatus(status));
     }
 
     private void RespondWithOrders(params OrderDto[] orders) =>
