@@ -11,7 +11,7 @@ namespace CCOS.Web.Services;
 public sealed class RsvpApiClient(HttpClient http)
 {
     /// <summary>Whether the signed-in person is going to the event. Errors are thrown for the page to catch.</summary>
-    public async Task<RsvpStatusDto?> GetStatusAsync(int eventId, CancellationToken cancellationToken = default)
+    public async Task<RsvpStatusDto?> GetStatusAsync(int eventId, CancellationToken cancellationToken)
     {
         return await http.GetFromJsonAsync<RsvpStatusDto>($"api/events/{eventId}/rsvp", cancellationToken);
     }
@@ -20,14 +20,14 @@ public sealed class RsvpApiClient(HttpClient http)
     /// RSVPs to a free event. Returns the status code (200 going, 403 members only, 409 not free,
     /// sold out or closed) and the API's sentence when it didn't work.
     /// </summary>
-    public async Task<RsvpResponse> RsvpAsync(int eventId, CancellationToken cancellationToken = default)
+    public async Task<RsvpResponse> RsvpAsync(int eventId, CancellationToken cancellationToken)
     {
         using var response = await http.PostAsync($"api/events/{eventId}/rsvp", content: null, cancellationToken);
         return new RsvpResponse(response.StatusCode, await DetailAsync(response, cancellationToken));
     }
 
     /// <summary>Cancels the RSVP and gives the seat back. Returns 204 when canceled, 404 when there was none.</summary>
-    public async Task<RsvpResponse> CancelAsync(int eventId, CancellationToken cancellationToken = default)
+    public async Task<RsvpResponse> CancelAsync(int eventId, CancellationToken cancellationToken)
     {
         using var response = await http.DeleteAsync($"api/events/{eventId}/rsvp", cancellationToken);
         return new RsvpResponse(response.StatusCode, await DetailAsync(response, cancellationToken));

@@ -178,7 +178,7 @@ else
                             <p class="event-rsvp-note">Adds a ticket to your cart. Reserve it at checkout, pay in person.</p>
                             break;
                         case DetailsModel.RsvpView.SignIn:
-                            <a class="event-rsvp event-rsvp--link" asp-page="/Account/Login" asp-route-returnUrl="@(HttpContext.Request.Path)">Log in to RSVP</a>
+                            <a class="event-rsvp event-rsvp-link" asp-page="/Account/Login" asp-route-returnUrl="@(HttpContext.Request.Path)">Log in to RSVP</a>
                             break;
                         case DetailsModel.RsvpView.MembersOnly:
                             <button type="button" class="event-rsvp" disabled aria-describedby="rsvp-members-only">RSVP</button>

@@ -13,13 +13,13 @@ namespace CCOS.Repositories;
 public sealed class RsvpRepository(AppDbContext db, OrderRepository orders)
 {
     /// <summary>The status an order gets when every ticket on it was canceled.</summary>
-    public const string CanceledStatus = "Canceled";
+    public static string CanceledStatus => "Canceled";
 
     /// <summary>How many tickets a customer holds for an event, and how many of those are free RSVPs.</summary>
     /// <param name="customerId">Whose tickets.</param>
     /// <param name="eventId">Which event.</param>
     /// <param name="cancellationToken">Lets the caller stop the work early.</param>
-    public async Task<RsvpStatus> GetStatusAsync(int customerId, int eventId, CancellationToken cancellationToken = default)
+    public async Task<RsvpStatus> GetStatusAsync(int customerId, int eventId, CancellationToken cancellationToken)
     {
         List<decimal> prices = await LiveTickets(customerId, eventId)
             .AsNoTracking()
@@ -37,7 +37,7 @@ public sealed class RsvpRepository(AppDbContext db, OrderRepository orders)
     /// <param name="isCurrentMember">True for a current member (member prices, members-only events).</param>
     /// <param name="eventId">Which event.</param>
     /// <param name="cancellationToken">Lets the caller stop the work early.</param>
-    public async Task<RsvpResult> RsvpAsync(int customerId, bool isCurrentMember, int eventId, CancellationToken cancellationToken = default)
+    public async Task<RsvpResult> RsvpAsync(int customerId, bool isCurrentMember, int eventId, CancellationToken cancellationToken)
     {
         RsvpStatus status = await GetStatusAsync(customerId, eventId, cancellationToken);
         if (status.Tickets > 0)
@@ -87,7 +87,7 @@ public sealed class RsvpRepository(AppDbContext db, OrderRepository orders)
     /// <param name="cancellationToken">Lets the caller stop the work early.</param>
     /// <returns>How many tickets were canceled. 0 when there was no RSVP to cancel.</returns>
     /// <exception cref="InvalidOperationException">The event's sold count is lower than the tickets being canceled.</exception>
-    public async Task<int> CancelAsync(int customerId, int eventId, CancellationToken cancellationToken = default)
+    public async Task<int> CancelAsync(int customerId, int eventId, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 

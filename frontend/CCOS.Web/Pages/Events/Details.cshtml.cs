@@ -76,7 +76,7 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
     public bool CanAddTickets => NoTicketsReason is null && TicketOptions.Count > 0;
 
     /// <summary>TempData key for RSVP messages ("You're going!", "Your RSVP is canceled").</summary>
-    public const string RsvpMessageKey = "RsvpMessage";
+    public static string RsvpMessageKey => "RsvpMessage";
 
     /// <summary>What the RSVP area shows (CAR-94).</summary>
     public RsvpView Rsvp { get; private set; } = RsvpView.Hidden;
@@ -121,16 +121,22 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
         MemberPriceText = prices.Member;
         MemberPriceHidden = TicketPrices.MemberPriceHidden(Event);
 
-        // Ticket Add to cart (CAR-92).
+        SetUpAddToCart(Event);
+        await SetUpRsvpAsync(Event, rsvpApi, cancellationToken);
+    }
+
+    // Ticket Add to cart (CAR-92): how many more fit, and the ticket type choices.
+    private void SetUpAddToCart(EventInfo eventInfo)
+    {
         var cart = HttpContext.GetCart();
-        TicketsInCart = cart.TicketsFor(Event.EventId);
+        TicketsInCart = cart.TicketsFor(eventInfo.EventId);
         // Never more than the order API takes of one item at a time (CAR-103).
-        MaxMoreTickets = Cart.LimitPerLine(Math.Max(0, Event.SeatsLeft - TicketsInCart));
-        NoTicketsReason = WhyNoTickets(Event, User.IsCurrentMember(), DateTime.UtcNow)
+        MaxMoreTickets = Cart.LimitPerLine(Math.Max(0, eventInfo.SeatsLeft - TicketsInCart));
+        NoTicketsReason = WhyNoTickets(eventInfo, User.IsCurrentMember(), DateTime.UtcNow)
             ?? (MaxMoreTickets == 0 ? "Your cart already has all the seats left for this event." : null);
         if (NoTicketsReason is null)
         {
-            TicketOptions = Event.TicketTypes
+            TicketOptions = eventInfo.TicketTypes
                 .Where(ticketType => ticketType.IsActive)
                 .Select(ticketType => new TicketOption(
                     ticketType.TicketTypeId,
@@ -138,25 +144,33 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
                 .ToList();
         }
 
-        // RSVP (CAR-94).
-        RsvpStatusDto? status = null;
-        if (User.Identity?.IsAuthenticated == true)
-        {
-            try
-            {
-                status = await rsvpApi.GetStatusAsync(Event.EventId, cancellationToken);
-            }
-            catch (Exception ex) when (ex is HttpRequestException or JsonException
-                || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
-            {
-                // The RSVP button still works; the page just can't say "You're going" right now.
-                EventLoadFailedLog(logger, Event.EventId, ex);
-            }
-        }
+    }
+
+    // RSVP (CAR-94): whether the signed-in person is going, and what the RSVP area shows.
+    private async Task SetUpRsvpAsync(EventInfo eventInfo, RsvpApiClient rsvpApi, CancellationToken cancellationToken)
+    {
+        var isSignedIn = User.Identity?.IsAuthenticated == true;
+        var status = isSignedIn ? await RsvpStatusAsync(eventInfo.EventId, rsvpApi, cancellationToken) : null;
 
         RsvpTickets = status?.Tickets ?? 0;
         CanCancelRsvp = status?.CanCancel == true;
-        Rsvp = RsvpViewFor(Event, User.Identity?.IsAuthenticated == true, User.IsCurrentMember(), status?.Going == true, DateTime.UtcNow);
+        Rsvp = RsvpViewFor(eventInfo, isSignedIn, User.IsCurrentMember(), status?.Going == true, DateTime.UtcNow);
+    }
+
+    // The RSVP status, or null when the API can't be reached (the RSVP button still works; the
+    // page just can't say "You're going" right now).
+    private async Task<RsvpStatusDto?> RsvpStatusAsync(int eventId, RsvpApiClient rsvpApi, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await rsvpApi.GetStatusAsync(eventId, cancellationToken);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException
+            || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            EventLoadFailedLog(logger, eventId, ex);
+            return null;
+        }
     }
 
     /// <summary>
@@ -176,19 +190,12 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
 
         if (User.Identity?.IsAuthenticated != true)
         {
-            return RedirectToPage("/Account/Login", new { returnUrl = $"/Events/Details/{eventId}", loginFirst = true });
+            return LogInAndComeBack(eventId);
         }
 
-        EventInfo? eventInfo;
-        try
+        var (eventInfo, loadFailed) = await LoadEventForRsvpAsync(eventId, cancellationToken);
+        if (loadFailed)
         {
-            var dto = await eventsApi.GetAsync(eventId, cancellationToken);
-            eventInfo = dto is null ? null : EventMapping.ToEventInfo(dto);
-        }
-        catch (Exception ex) when (ex is HttpRequestException or JsonException
-            || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
-        {
-            EventLoadFailedLog(logger, eventId, ex);
             TempData[CartMessages.ErrorKey] = RsvpTryAgainLater;
             return RedirectToPage("/Events/Details", new { id = eventId });
         }
@@ -203,44 +210,79 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
         var cheapest = CheapestTicket(eventInfo);
         if (cheapest is not null && Cart.PriceYouPay(cheapest.Price, cheapest.MemberPrice) > 0m)
         {
-            var added = await OnPostAddToCartAsync(eventId, cheapest.TicketTypeId, 1, cancellationToken);
-            if (TempData.Peek(CartMessages.MessageKey) is string)
-            {
-                TempData[CartMessages.MessageKey] = $"Added a {eventInfo.Name} ticket to your cart. Check out to finish your RSVP.";
-                return RedirectToPage("/Cart");
-            }
-
-            return added;
+            return await AddRsvpTicketToCartAsync(eventInfo, cheapest, cancellationToken);
         }
 
-        RsvpResponse response;
-        try
+        var response = await SendRsvpAsync(() => rsvpApi.RsvpAsync(eventId, cancellationToken), eventId, cancellationToken);
+        return AnswerRsvp(response, eventInfo);
+    }
+
+    // What the visitor sees after a free RSVP: login, "You're going", or why it didn't work.
+    private IActionResult AnswerRsvp(RsvpResponse? response, EventInfo eventInfo)
+    {
+        if (response?.StatusCode == HttpStatusCode.Unauthorized)
         {
-            response = await rsvpApi.RsvpAsync(eventId, cancellationToken);
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
-        {
-            EventLoadFailedLog(logger, eventId, ex);
-            TempData[CartMessages.ErrorKey] = RsvpTryAgainLater;
-            return RedirectToPage("/Events/Details", new { id = eventId });
+            return LogInAndComeBack(eventInfo.EventId);
         }
 
-        if (response.StatusCode == HttpStatusCode.Unauthorized)
-        {
-            return RedirectToPage("/Account/Login", new { returnUrl = $"/Events/Details/{eventId}", loginFirst = true });
-        }
-
-        if (response.StatusCode == HttpStatusCode.OK)
+        if (response?.StatusCode == HttpStatusCode.OK)
         {
             TempData[RsvpMessageKey] = $"You're going to {eventInfo.Name}! It's in My orders too.";
         }
         else
         {
-            TempData[CartMessages.ErrorKey] = response.Message ?? RsvpTryAgainLater;
+            TempData[CartMessages.ErrorKey] = response?.Message ?? RsvpTryAgainLater;
         }
 
-        return RedirectToPage("/Events/Details", new { id = eventId });
+        return RedirectToPage("/Events/Details", new { id = eventInfo.EventId });
     }
+
+    // The event for an RSVP, and whether the API couldn't be reached.
+    private async Task<(EventInfo? Event, bool Failed)> LoadEventForRsvpAsync(int eventId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var dto = await eventsApi.GetAsync(eventId, cancellationToken);
+            return (dto is null ? null : EventMapping.ToEventInfo(dto), false);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException
+            || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            EventLoadFailedLog(logger, eventId, ex);
+            return (null, true);
+        }
+    }
+
+    // RSVP to a paid event: one ticket in the cart (with the usual Add to cart checks), then the cart.
+    private async Task<IActionResult> AddRsvpTicketToCartAsync(EventInfo eventInfo, TicketTypeInfo ticketType, CancellationToken cancellationToken)
+    {
+        var added = await OnPostAddToCartAsync(eventInfo.EventId, ticketType.TicketTypeId, 1, cancellationToken);
+        if (TempData.Peek(CartMessages.MessageKey) is not string)
+        {
+            return added;
+        }
+
+        TempData[CartMessages.MessageKey] = $"Added a {eventInfo.Name} ticket to your cart. Check out to finish your RSVP.";
+        return RedirectToPage("/Cart");
+    }
+
+    // Calls an RSVP endpoint. Null when the API can't be reached.
+    private async Task<RsvpResponse?> SendRsvpAsync(Func<Task<RsvpResponse>> call, int eventId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await call();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            EventLoadFailedLog(logger, eventId, ex);
+            return null;
+        }
+    }
+
+    // Log in, then come back to this event.
+    private RedirectToPageResult LogInAndComeBack(int eventId) =>
+        RedirectToPage("/Account/Login", new { returnUrl = $"/Events/Details/{eventId}", loginFirst = true });
 
     /// <summary>The Cancel RSVP button (CAR-94): gives the seat back.</summary>
     /// <param name="id">The event id from the URL.</param>
@@ -255,28 +297,17 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
 
         if (User.Identity?.IsAuthenticated != true)
         {
-            return RedirectToPage("/Account/Login", new { returnUrl = $"/Events/Details/{eventId}", loginFirst = true });
+            return LogInAndComeBack(eventId);
         }
 
-        RsvpResponse response;
-        try
-        {
-            response = await rsvpApi.CancelAsync(eventId, cancellationToken);
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
-        {
-            EventLoadFailedLog(logger, eventId, ex);
-            TempData[CartMessages.ErrorKey] = RsvpTryAgainLater;
-            return RedirectToPage("/Events/Details", new { id = eventId });
-        }
-
-        if (response.StatusCode == HttpStatusCode.NoContent)
+        var response = await SendRsvpAsync(() => rsvpApi.CancelAsync(eventId, cancellationToken), eventId, cancellationToken);
+        if (response?.StatusCode == HttpStatusCode.NoContent)
         {
             TempData[RsvpMessageKey] = "Your RSVP is canceled and your seat was given back.";
         }
         else
         {
-            TempData[CartMessages.ErrorKey] = response.Message ?? RsvpTryAgainLater;
+            TempData[CartMessages.ErrorKey] = response?.Message ?? RsvpTryAgainLater;
         }
 
         return RedirectToPage("/Events/Details", new { id = eventId });

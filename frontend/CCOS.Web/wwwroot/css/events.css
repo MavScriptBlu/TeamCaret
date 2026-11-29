@@ -424,7 +424,7 @@ a.events-card:hover {
         cursor: not-allowed;
     }
 
-.event-rsvp--link {
+.event-rsvp-link {
     display: inline-block;
     text-align: center;
     text-decoration: none;
@@ -443,9 +443,9 @@ a.events-card:hover {
     align-items: center;
     gap: var(--s2);
     padding: var(--s3) var(--s4);
-    border-left: 4px solid #28613b;
+    border-left: 4px solid rgb(40 97 59);
     border-radius: var(--r-sm);
-    background: #eaf4ed;
+    background: rgb(234 244 237);
 }
 
 .event-rsvp-going p {
@@ -468,7 +468,7 @@ a.events-card:hover {
 }
 
 .event-rsvp-cancel:hover {
-    background: #f6eef0;
+    background: rgb(246 238 240);
 }
 
 /* Ticket Add to cart on the event page (CAR-92). */
