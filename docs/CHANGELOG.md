@@ -2,6 +2,12 @@
 
 Database and design decisions, newest first.
 
+## 2026-11-25 · Order errors say the item's name, not its id
+
+- From Dylan's PR 211 review note: when a cart item got removed, `POST /api/orders` said "Item 12 isn't for sale anymore." Nobody knows what item 12 is.
+- Now it looks the name up past the active-products filter (just for the message) and says "Club Shirt isn't for sale anymore." A removed ticket type says its event instead ("Tickets for CTF Night aren't on sale anymore."), since every ticket type is called something like "General".
+- An id that never existed (a hand-made request) gets "One of the items in your cart isn't for sale anymore." The body still has `productId`, so checkout (CAR-93) can point at the right line.
+- Tests: the removed-product test now checks the name and that the id isn't in the sentence, plus new tests for a removed ticket type and a made-up id. All API (149), Data (86) and Web (206) tests passed.
 ## 2026-11-26 · CAR-98 / CAR-53 CCOS is live on Azure
 
 - CCOS is up on Azure and both `/health` pages say Healthy. The live site is <https://ccos-web-caret26.azurewebsites.net/>.
@@ -32,6 +38,14 @@ Database and design decisions, newest first.
 - Decision: the Cart page's loading code moved into `CartLoader` (in `Pages/`), so Cart and Checkout check items exactly the same way. No change to how the Cart page behaves.
 - CAR-103 (bug from Blu's review): one cart line never holds more than 100, the most the order API takes of one item (`Cart.MaxPerLine` = `OrderLineRequest.MaxQuantity`). It applies to Add to cart on the product and event pages, the Qty boxes, and the Cart page's Update. Going over says "You can order up to 100 of one item at a time", and a cart line already over 100 is lowered with a note.
 - Tests: `CheckoutModelTests` covers the review, a placed order (cart emptied, confirmation handed over), sold out (cart kept, item named), API down, a cart that changed, an expired sign-in, the problem messages, and the confirmation page.
+
+## 2026-11-20 · CAR-91 quantity limit after merging repeated lines
+
+- Review note on PR #211: the 1 to 100 quantity check ran on each line before lines for the same product were added together, so a hand-made request (say three lines of 100 shirts) could order 300 of one thing.
+- Decision: `OrdersController` now adds repeated lines together first, then checks each product's total against `OrderLineRequest.MaxQuantity`. Over the limit is a 400 validation problem that names the item and its total. Nothing is saved.
+- Why in the controller: that's where the other 400s come from, and it keeps the limit in one place (`CCOS.Shared`) instead of copying it into the repository.
+- Known follow-up, left as is on purpose: the "Item {id} isn't for sale anymore" 409 shows the raw id. Checkout can swap in the name using the `productId` it gets back, so that's fine for now.
+- Test: `Repeated_lines_that_add_up_to_more_than_100_are_a_400` (60 + 60 of one product is a 400 and saves nothing; it failed before the fix) and `Repeated_lines_that_add_up_to_exactly_100_are_still_checked_against_stock` (50 + 50 passes the limit and hits the stock check). API tests: 145 passed; the 4 PostgreSQL Testcontainers tests need Docker and couldn't run in this environment.
 
 ## 2026-11-18 · CAR-91 place an order (merch and tickets in one checkout)
 
