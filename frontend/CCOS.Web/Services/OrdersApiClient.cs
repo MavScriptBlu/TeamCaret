@@ -29,8 +29,13 @@ public sealed class OrdersApiClient(HttpClient http)
 
     public Task<HttpResponseMessage> ChangeStatusAsync(
         int orderId,
+        ChangeOrderStatusRequest request) =>
+        ChangeStatusAsync(orderId, request, CancellationToken.None);
+
+    public Task<HttpResponseMessage> ChangeStatusAsync(
+        int orderId,
         ChangeOrderStatusRequest request,
-        CancellationToken cancellationToken = default) =>
+        CancellationToken cancellationToken) =>
         http.PutAsJsonAsync($"api/orders/{orderId}/status", request, cancellationToken);
 
     /// <summary>
