@@ -49,6 +49,31 @@ public class DetailsAddToCartTests
         Assert.Equal(3, http.GetCart().QuantityOf(CartItemKind.Product, 1));
     }
 
+    [Theory]
+    [InlineData(100, 100)]
+    [InlineData(101, 100)]
+    public async Task Add_to_cart_never_adds_more_than_100_of_one_item(int quantity, int expectedInCart)
+    {
+        // CAR-103: the order API takes at most 100 of one item, so the cart stops there too.
+        HttpContext http = CartTestContext.Attach(_model);
+        RespondWith(stock: 150);
+
+        await _model.OnPostAddToCartAsync(1, quantity, CancellationToken.None);
+
+        Assert.Equal(expectedInCart, http.GetCart().QuantityOf(CartItemKind.Product, 1));
+    }
+
+    [Fact]
+    public async Task Going_over_100_says_why()
+    {
+        CartTestContext.Attach(_model);
+        RespondWith(stock: 150);
+
+        await _model.OnPostAddToCartAsync(1, 101, CancellationToken.None);
+
+        Assert.Equal("You can order up to 100 of one item at a time, so your cart now has 100 × Club T-Shirt.", _model.TempData[CartMessages.MessageKey]);
+    }
+
     [Fact]
     public async Task An_out_of_stock_product_cannot_be_added()
     {

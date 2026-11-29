@@ -166,6 +166,18 @@ public sealed class Cart
     }
 
     /// <summary>
+    /// The most one cart line can hold, whatever the stock or seats (CAR-103): the order API takes
+    /// at most this many of one item (OrderLineRequest.MaxQuantity), so the cart stops there too.
+    /// </summary>
+    public const int MaxPerLine = CCOS.Shared.OrderLineRequest.MaxQuantity;
+
+    /// <summary>
+    /// What one cart line may hold: the stock or seats left, but never more than <see cref="MaxPerLine"/>.
+    /// </summary>
+    /// <param name="available">The stock or seats left for that line.</param>
+    public static int LimitPerLine(int available) => Math.Min(available, MaxPerLine);
+
+    /// <summary>
     /// The price a visitor pays for one: the member price when they can see it and it's lower,
     /// otherwise the regular price. Same rule as the price tags (CAR-78).
     /// </summary>

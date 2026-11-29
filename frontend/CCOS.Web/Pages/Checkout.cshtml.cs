@@ -138,9 +138,8 @@ public class CheckoutModel(
         if (response.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.Forbidden)
         {
             var problemItem = cart.Items.FirstOrDefault(item => item.ProductId == response.ProblemProductId);
-            var problemLine = Lines.FirstOrDefault(line => line.Key == problemItem?.Key);
-            ProblemKey = problemLine?.Key;
-            ErrorMessage = ProblemMessage(response.Message, problemLine?.Name);
+            ProblemKey = Lines.FirstOrDefault(line => line.Key == problemItem?.Key)?.Key;
+            ErrorMessage = ProblemMessage(response.Message);
             return Page();
         }
 
@@ -150,24 +149,15 @@ public class CheckoutModel(
     }
 
     /// <summary>
-    /// The sentence shown when the API refused the order. The API's own sentence names the item,
-    /// except for an item that's no longer sold, which it can only name by its id; then the cart
-    /// line's name is used instead.
+    /// The sentence shown when the API refused the order: the API's own sentence as is, since it
+    /// already names the item and says what to do (CAR-91, #215). The page outlines the cart line
+    /// too. A general sentence covers an answer with no sentence.
     /// </summary>
     /// <param name="apiMessage">The API's "detail" sentence, or null.</param>
-    /// <param name="lineName">The name of the cart line that stopped the order, or null.</param>
-    public static string ProblemMessage(string? apiMessage, string? lineName)
-    {
-        var namesOnlyAnId = apiMessage is null || apiMessage.StartsWith("Item ", StringComparison.Ordinal);
-        if (!namesOnlyAnId)
-        {
-            return $"{apiMessage} Change it in your cart, then try again.";
-        }
-
-        return lineName is null
+    public static string ProblemMessage(string? apiMessage) =>
+        string.IsNullOrWhiteSpace(apiMessage)
             ? "Something in your cart isn't available anymore. Check your cart, then try again."
-            : $"{lineName} isn't available anymore. Change it in your cart, then try again.";
-    }
+            : apiMessage;
 
     // Loads and checks the cart, saving it when something was taken out or lowered. Null when the
     // API couldn't be reached (LoadFailed is then set).

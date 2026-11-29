@@ -90,7 +90,8 @@ public sealed class CartLoader(ProductsApiClient productsApi, EventsApiClient ev
                 $"/Products/Details/{product.ProductId}",
                 PriceTag.ForProduct(product.Price, product.MemberPrice),
                 Cart.PriceYouPay(product.Price, product.MemberPrice),
-                product.StockQuantity);
+                // Never more than the order API takes of one item (CAR-103).
+                Cart.LimitPerLine(product.StockQuantity));
         }
 
         if (item.EventId is not int eventId)
@@ -125,7 +126,7 @@ public sealed class CartLoader(ProductsApiClient productsApi, EventsApiClient ev
             Cart.PriceYouPay(ticketType.Price, ticketType.MemberPrice),
             // The website only knows the event's capacity. The order API (CAR-91) checks the real
             // seats left when the order is placed and names the event if there aren't enough.
-            cart.MaxTickets(eventId, item.ProductId, eventInfo.TicketCapacity));
+            Cart.LimitPerLine(cart.MaxTickets(eventId, item.ProductId, eventInfo.TicketCapacity)));
     }
 }
 
@@ -158,7 +159,9 @@ public sealed record CartItemLookUp(string Name, string Detail, string Href, Pri
     public static CartItemLookUp Gone(string problem) => new("", "", "", null, 0, 0, problem);
 
     /// <summary>The note shown when a quantity is lowered to what's available.</summary>
-    public string LoweredNotice() => $"Only {Available} {Name} available, so your cart now has {Available}.";
+    public string LoweredNotice() => Available >= Cart.MaxPerLine
+        ? $"You can order up to {Cart.MaxPerLine} {Name} at a time, so your cart now has {Available}."
+        : $"Only {Available} {Name} available, so your cart now has {Available}.";
 }
 
 /// <summary>

@@ -119,6 +119,16 @@ public class CartTests
     }
 
     [Theory]
+    [InlineData(5, 5)]
+    [InlineData(100, 100)]
+    [InlineData(101, 100)]
+    [InlineData(0, 0)]
+    public void LimitPerLine_never_goes_over_100(int available, int expected)
+    {
+        Assert.Equal(expected, Cart.LimitPerLine(available));
+    }
+
+    [Theory]
     [InlineData(20, 15, 15)]
     [InlineData(20, null, 20)]
     [InlineData(20, 25, 20)]

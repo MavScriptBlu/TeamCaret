@@ -100,14 +100,16 @@ public class DetailsModel(ProductsApiClient productsApi, ILogger<DetailsModel> l
         }
 
         var cart = HttpContext.GetCart();
-        var result = cart.Add(CartItemKind.Product, productId, null, quantity, product.StockQuantity);
+        // Never more than the stock, or than the order API takes of one item (CAR-103).
+        var available = Cart.LimitPerLine(product.StockQuantity);
+        var result = cart.Add(CartItemKind.Product, productId, null, quantity, available);
         if (result != CartAddResult.NoneAvailable)
         {
             HttpContext.SaveCart(cart);
         }
 
         CartMessages.Put(TempData, result, product.Name, quantity,
-            cart.QuantityOf(CartItemKind.Product, productId), product.StockQuantity);
+            cart.QuantityOf(CartItemKind.Product, productId), available);
         return RedirectToPage("/Products/Details", new { id = productId });
     }
 

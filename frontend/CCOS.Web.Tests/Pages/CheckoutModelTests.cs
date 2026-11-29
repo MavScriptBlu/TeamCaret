@@ -88,7 +88,7 @@ public class CheckoutModelTests
         IActionResult result = await _model.OnPostAsync(CancellationToken.None);
 
         Assert.IsType<PageResult>(result);
-        Assert.Equal("Club T-Shirt doesn't have 2 left in stock. Change it in your cart, then try again.", _model.ErrorMessage);
+        Assert.Equal("Club T-Shirt doesn't have 2 left in stock.", _model.ErrorMessage);
         Assert.Equal("p1", _model.ProblemKey);
         Assert.Equal(2, http.GetCart().QuantityOf(CartItemKind.Product, 1));
     }
@@ -140,12 +140,13 @@ public class CheckoutModelTests
     }
 
     [Theory]
-    [InlineData("CTF Night doesn't have enough seats left for this order.", "General ticket", "CTF Night doesn't have enough seats left for this order. Change it in your cart, then try again.")]
-    [InlineData("Item 7 isn't for sale anymore. Take it out of your cart and try again.", "Club Hoodie", "Club Hoodie isn't available anymore. Change it in your cart, then try again.")]
-    [InlineData(null, null, "Something in your cart isn't available anymore. Check your cart, then try again.")]
-    public void ProblemMessage_names_the_item(string? apiMessage, string? lineName, string expected)
+    [InlineData("CTF Night doesn't have enough seats left for this order.", "CTF Night doesn't have enough seats left for this order.")]
+    [InlineData("Club Hoodie isn't for sale anymore. Take it out of your cart and try again.", "Club Hoodie isn't for sale anymore. Take it out of your cart and try again.")]
+    [InlineData(null, "Something in your cart isn't available anymore. Check your cart, then try again.")]
+    [InlineData("  ", "Something in your cart isn't available anymore. Check your cart, then try again.")]
+    public void ProblemMessage_shows_the_APIs_sentence_as_is(string? apiMessage, string expected)
     {
-        Assert.Equal(expected, CheckoutModel.ProblemMessage(apiMessage, lineName));
+        Assert.Equal(expected, CheckoutModel.ProblemMessage(apiMessage));
     }
 
     [Fact]
