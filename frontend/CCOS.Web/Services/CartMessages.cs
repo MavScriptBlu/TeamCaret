@@ -36,12 +36,16 @@ public static class CartMessages
                 tempData[MessageKey] = $"Added {quantity} × {name} to your cart.";
                 break;
             case CartAddResult.LimitedToAvailable:
-                tempData[MessageKey] = $"Only {available} available, so your cart now has {inCart} × {name}.";
+                tempData[MessageKey] = available >= Cart.MaxPerLine
+                    ? $"You can order up to {Cart.MaxPerLine} of one item at a time, so your cart now has {inCart} × {name}."
+                    : $"Only {available} available, so your cart now has {inCart} × {name}.";
                 break;
             default:
                 tempData[ErrorKey] = available <= 0
                     ? $"{name} is sold out."
-                    : $"Your cart already has all {available} available.";
+                    : available >= Cart.MaxPerLine
+                        ? $"Your cart already has {Cart.MaxPerLine} × {name}, the most you can order at a time."
+                        : $"Your cart already has all {available} available.";
                 break;
         }
     }
