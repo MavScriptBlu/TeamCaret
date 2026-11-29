@@ -111,7 +111,8 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
         // Ticket Add to cart (CAR-92).
         var cart = HttpContext.GetCart();
         TicketsInCart = cart.TicketsFor(Event.EventId);
-        MaxMoreTickets = Math.Max(0, Event.TicketCapacity - TicketsInCart);
+        // Never more than the order API takes of one item at a time (CAR-103).
+        MaxMoreTickets = Cart.LimitPerLine(Math.Max(0, Event.TicketCapacity - TicketsInCart));
         NoTicketsReason = WhyNoTickets(Event, User.IsCurrentMember(), DateTime.UtcNow)
             ?? (MaxMoreTickets == 0 ? "Your cart already has all the seats left for this event." : null);
         if (NoTicketsReason is null)
@@ -186,7 +187,7 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
         var cart = HttpContext.GetCart();
         // Seats left is the event's capacity for now. Tickets that have been ordered will count
         // against it once orders exist (CAR-91).
-        var max = cart.MaxTickets(eventId, ticketTypeId, eventInfo.TicketCapacity);
+        var max = Cart.LimitPerLine(cart.MaxTickets(eventId, ticketTypeId, eventInfo.TicketCapacity));
         if (max == 0 && cart.TicketsFor(eventId) > 0)
         {
             TempData[CartMessages.ErrorKey] = "Your cart already has all the seats left for this event.";
