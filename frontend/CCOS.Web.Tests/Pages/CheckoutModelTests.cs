@@ -75,6 +75,36 @@ public class CheckoutModelTests
         Assert.True(http.GetCart().IsEmpty);
         OrderDto? handedOver = JsonSerializer.Deserialize<OrderDto>((string)_model.TempData[CheckoutModel.PlacedOrderKey]!);
         Assert.Equal(41, handedOver?.OrderId);
+        Assert.Null(_model.TempData[CheckoutModel.TotalChangedKey]);
+    }
+
+    [Fact]
+    public async Task A_total_that_changed_at_ordering_is_pointed_out_on_the_confirmation()
+    {
+        // The page priced it for a member ($24); the API found the membership had run out ($30).
+        CartTestContext.Attach(_model, Shirts(2), member: true);
+        RespondWithShirt(stock: 10);
+        OrderDto placed = new(42, DateTime.UtcNow, "Pending", 30m, [new OrderLineDto(1, "Club T-Shirt", null, 2, 15m, 30m)]);
+        _mockHttp.When(HttpMethod.Post, OrdersUrl).Respond(HttpStatusCode.Created, "application/json", JsonSerializer.Serialize(placed));
+
+        await _model.OnPostAsync(CancellationToken.None);
+
+        Assert.Equal(CheckoutModel.TotalChangedNote(24m, 30m), _model.TempData[CheckoutModel.TotalChangedKey]);
+    }
+
+    [Fact]
+    public async Task A_request_the_API_cannot_accept_does_not_say_try_again_later()
+    {
+        HttpContext http = CartTestContext.Attach(_model, Shirts(2));
+        RespondWithShirt(stock: 10);
+        _mockHttp.When(HttpMethod.Post, OrdersUrl).Respond(HttpStatusCode.BadRequest, "application/problem+json",
+            """{"title":"One or more validation errors occurred.","status":400}""");
+
+        IActionResult result = await _model.OnPostAsync(CancellationToken.None);
+
+        Assert.IsType<PageResult>(result);
+        Assert.Equal(CheckoutModel.CouldNotAccept, _model.ErrorMessage);
+        Assert.Equal(2, http.GetCart().QuantityOf(CartItemKind.Product, 1));
     }
 
     [Fact]
@@ -163,6 +193,24 @@ public class CheckoutModelTests
         confirmation.OnGet();
 
         Assert.Equal(41, confirmation.Order?.OrderId);
+        Assert.Null(confirmation.TotalChangedNote);
+    }
+
+    [Fact]
+    public void The_confirmation_page_shows_the_total_changed_note()
+    {
+        ConfirmationModel confirmation = new();
+        DefaultHttpContext http = new();
+        confirmation.PageContext = new PageContext { HttpContext = http };
+        confirmation.TempData = new TempDataDictionary(http, Mock.Of<ITempDataProvider>())
+        {
+            [CheckoutModel.PlacedOrderKey] = JsonSerializer.Serialize(new OrderDto(42, DateTime.UtcNow, "Pending", 30m, [])),
+            [CheckoutModel.TotalChangedKey] = CheckoutModel.TotalChangedNote(24m, 30m),
+        };
+
+        confirmation.OnGet();
+
+        Assert.Equal("Your order total is $30.00, not the $24.00 shown at checkout, because prices are checked again when you order (for example, if your membership changed).", confirmation.TotalChangedNote);
     }
 
     [Fact]

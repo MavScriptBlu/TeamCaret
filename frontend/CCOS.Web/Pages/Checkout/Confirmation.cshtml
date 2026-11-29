@@ -23,6 +23,10 @@
         else
         {
             <p class="confirmation-number">Order <strong>#@order.OrderId</strong></p>
+            @if (Model.TotalChangedNote is not null)
+            {
+                <p class="cart-flash" role="status">@Model.TotalChangedNote</p>
+            }
             <p>We're holding these for you. Pay in person when you pick them up.</p>
 
             <table class="confirmation-items">

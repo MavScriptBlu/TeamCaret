@@ -27,6 +27,12 @@ public class CheckoutModel(
     /// <summary>Shown when the API can't be reached or answers with an error we didn't expect.</summary>
     public static string CouldNotPlace => "We couldn't place your order right now. Your cart is still saved, so please try again in a few minutes.";
 
+    /// <summary>Shown when the API turns the order down as invalid (400), where waiting won't help.</summary>
+    public static string CouldNotAccept => "Your order couldn't be placed as it is. Check the quantities in your cart, then try again.";
+
+    /// <summary>TempData key for the note shown when the order's total differs from the checkout page's total.</summary>
+    public static string TotalChangedKey => "OrderTotalChanged";
+
     /// <summary>Shown when the cart changed while it was checked again, so the order wasn't sent.</summary>
     public static string CartChanged => "Your cart changed since you last looked. Check it below, then place your order again.";
 
@@ -137,10 +143,17 @@ public class CheckoutModel(
     // What the page does with the API's answer: confirmation, Log in again, or a message on this page.
     private IActionResult Answer(PlaceOrderResponse response, Cart cart)
     {
-        if (response.IsPlaced)
+        if (response.Order is OrderDto order)
         {
             HttpContext.ClearCart();
-            TempData[PlacedOrderKey] = JsonSerializer.Serialize(response.Order);
+            TempData[PlacedOrderKey] = JsonSerializer.Serialize(order);
+            // The page works out member prices from the sign-in, which can be out of date; the API
+            // checks membership fresh. If the totals differ, the confirmation page says so.
+            if (order.TotalAmount != Total)
+            {
+                TempData[TotalChangedKey] = TotalChangedNote(Total, order.TotalAmount);
+            }
+
             return RedirectToPage("/Checkout/Confirmation");
         }
 
@@ -158,10 +171,26 @@ public class CheckoutModel(
             return Page();
         }
 
+        if (response.StatusCode == HttpStatusCode.BadRequest)
+        {
+            // Waiting won't help with a request the API can't accept, so don't say "try again later".
+            ErrorMessage = CouldNotAccept;
+            return Page();
+        }
+
         logger.LogError("CCOS.Api answered {StatusCode} when placing an order.", (int)response.StatusCode);
         ErrorMessage = CouldNotPlace;
         return Page();
     }
+
+    /// <summary>
+    /// The note on the confirmation page when the order's total isn't what the checkout page showed,
+    /// for example because a membership started or ran out since signing in.
+    /// </summary>
+    /// <param name="pageTotal">The total the checkout page showed.</param>
+    /// <param name="orderTotal">The total the order was saved with.</param>
+    public static string TotalChangedNote(decimal pageTotal, decimal orderTotal) =>
+        $"Your order total is {Money.Format(orderTotal)}, not the {Money.Format(pageTotal)} shown at checkout, because prices are checked again when you order (for example, if your membership changed).";
 
     /// <summary>
     /// The sentence shown when the API refused the order: the API's own sentence as is, since it

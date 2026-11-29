@@ -61,7 +61,8 @@
                 <h2>Order summary</h2>
                 <p class="cart-summary-total"><span>Order total</span> <strong>@Model.TotalText</strong></p>
                 <p class="checkout-pay-note"><strong>Reserve now, pay in person.</strong> Your items are held for you, and you pay when you pick them up.</p>
-                <form method="post">
+                @* data-place-order: checkout-place-order.js turns the button off after the first click, so a double click can't order twice. *@
+                <form method="post" data-place-order>
                     <button type="submit" class="cart-button checkout-place">Place order</button>
                 </form>
                 <a class="cart-button cart-button--quiet" asp-page="/Cart">Edit cart</a>
@@ -69,3 +70,7 @@
         </div>
     }
 </div>
+
+@section Scripts {
+    <script src="~/js/checkout-place-order.js" asp-append-version="true"></script>
+}
