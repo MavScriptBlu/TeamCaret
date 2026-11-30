@@ -27,6 +27,8 @@
     <div class="officer-actions">
         <a class="officer-pill" asp-page="/Officer/Events/Create">Create an event</a>
         <form method="get" class="officer-filter">
+            @* TODO: Keyboard: arrowing through this list can submit the form before a choice is made.
+               Use an Apply button instead of onchange. *@
             <select name="show" aria-label="Filter events" onchange="this.form.submit()">
                 <option value="">All events</option>
                 <option value="active" selected="@(Model.Show == "active")">In the event list</option>

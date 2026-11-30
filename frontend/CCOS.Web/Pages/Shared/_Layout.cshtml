@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
+    @* TODO: Add a "Skip to content" link as the first focusable item, pointing at <main> (give it an id). *@
     <header class="bar">
         <div class="wrap">
             @* The menu button only shows below 1024px; desktop has the sidebar instead (CAR-64). *@
@@ -19,6 +20,7 @@
             </button>
 
             <a class="brand" href="/Products" aria-label="Cyber Cougars, go to products">
+                @* TODO: Use alt="" on the logo. The link's aria-label and the text beside it already name it. *@
                 <img class="brand-logo" src="~/Images/CyberCougarsCircleLogo.png" asp-append-version="true" alt="cyber cougars logo" />
                 <span>Cyber Cougars</span>
             </a>
@@ -80,6 +82,7 @@
             </div>
             <div class="cols">
                 <div>
+                    @* TODO: Footer headings use <h4> and skip heading levels. Use <h2> and keep the look with CSS. *@
                     <h4>Shop</h4>
                     <a href="/Products/Index">Merch</a>
                 </div>

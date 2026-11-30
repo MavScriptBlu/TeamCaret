@@ -8,6 +8,8 @@
 
 <h1 class="event-form-title">@Model.Heading</h1>
 
+@* TODO: Link each error to its input (aria-describedby, aria-invalid), add client-side validation,
+   and focus the first invalid field after a failed submit. *@
 <form method="post" class="event-form" novalidate>
     <div asp-validation-summary="ModelOnly" class="venue-validation-summary" role="alert"></div>
     @if (Model.ShowActiveBox)
@@ -53,6 +55,7 @@
 
             <div class="event-form-row">
                 <label class="event-form-label" asp-for="Category">Categories</label>
+                @* TODO: No error message spot for Category. Add asp-validation-for. *@
                 <select asp-for="Category" asp-items="Model.CategoryOptions">
                     <option value="">Choose a category</option>
                 </select>

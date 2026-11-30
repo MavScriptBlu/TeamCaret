@@ -41,6 +41,8 @@
                     @foreach (var line in Model.Lines)
                     {
                         var isProblem = line.Key == Model.ProblemKey || line.LoweredFrom is not null;
+                        @* TODO: aria-invalid is meant for form fields, so screen readers may ignore it on a list item.
+                           Say the problem in text on the line (visually hidden if needed). *@
                         <li class="checkout-line @(isProblem ? "checkout-line-problem" : null)" aria-invalid="@(isProblem ? "true" : null)">
                             <div class="cart-line-info">
                                 <a class="cart-line-name" href="@line.Href">@line.Name</a>

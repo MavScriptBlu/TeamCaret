@@ -11,6 +11,8 @@
         <div class="product-card-image">
             @if (photo is not null)
             {
+                @* TODO: Test with a screen reader. The photo's alt text is read as part of the link name, along with the
+                   product name, so it may be repetitive. *@
                 <img src="@Url.Content(photo.Path)" alt="@photo.AltText" loading="lazy" decoding="async" />
             }
             else

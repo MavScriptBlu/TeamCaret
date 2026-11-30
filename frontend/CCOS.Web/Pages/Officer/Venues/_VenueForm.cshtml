@@ -7,6 +7,8 @@
 
 <h1 class="event-form-title">@Model.Heading</h1>
 
+@* TODO: Link each error to its input (aria-describedby, aria-invalid), add client-side validation,
+   and focus the first invalid field after a failed submit. *@
 <form method="post" class="event-form" novalidate>
     <div asp-validation-summary="ModelOnly" class="venue-validation-summary" role="alert"></div>
     <div class="event-detail-top">
@@ -66,6 +68,7 @@
 
     <div class="event-detail-description">
         <label class="visually-hidden" for="Description">Description</label>
+        @* TODO: No error message spot or maxlength for Description. Check the model's rules and match them. *@
         <textarea asp-for="Description" class="event-form-description" rows="5" placeholder="Description and further details"></textarea>
     </div>
 </form>

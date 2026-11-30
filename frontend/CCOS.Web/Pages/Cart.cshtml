@@ -63,6 +63,7 @@
 
                         <form class="cart-line-qty" method="post" asp-page-handler="Update">
                             <input type="hidden" name="key" value="@line.Key" />
+                            @* TODO: Screen readers hear just "Qty" on every line. Add the item name (visually hidden). *@
                             <label for="qty-@line.Key">Qty</label>
                             <input id="qty-@line.Key" name="quantity" type="number" min="0" value="@line.Quantity" required />
                             <button type="submit" class="cart-update" aria-label="Update quantity of @line.Name">Update</button>

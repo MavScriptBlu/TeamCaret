@@ -10,6 +10,9 @@
 <section class="account-card" aria-labelledby="registerTitle">
     <h1 id="registerTitle" class="account-title">Create an account</h1>
 
+    @* TODO: Add client-side validation (_ValidationScriptsPartial) so fields are checked before submit.
+       Check that each error is linked to its input (aria-describedby, aria-invalid) and announced.
+       After a failed submit, move focus to the first invalid field. *@
     <form method="post" class="account-form" novalidate>
         <div asp-validation-summary="ModelOnly" class="account-summary" role="alert"></div>
         <input type="hidden" asp-for="ReturnUrl" />
@@ -35,6 +38,8 @@
 
         <div class="account-field">
             <label asp-for="Password">Password</label>
+            @* TODO: Show which password rules are met as the user types, and reword API messages in plain language
+               (for example, "Add a symbol" instead of "non alphanumeric character"). *@
             <input asp-for="Password" autocomplete="new-password" aria-describedby="passwordHint" />
             <span id="passwordHint" class="account-hint">At least 6 characters, with an uppercase letter, a lowercase letter, a number and a symbol.</span>
             <span asp-validation-for="Password" class="field-validation-error"></span>

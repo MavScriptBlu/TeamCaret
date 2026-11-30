@@ -28,6 +28,8 @@
     <div class="officer-actions">
         <a class="officer-pill" asp-page="/Officer/Products/Create">Create product</a>
         <form method="get" class="officer-filter">
+            @* TODO: Keyboard: arrowing through this list can submit the form before a choice is made.
+               Use an Apply button instead of onchange. *@
             <select name="show" aria-label="Filter products" onchange="this.form.submit()">
                 <option value="">All products</option>
                 <option value="active" selected="@(Model.Show == "active")">In the store</option>

@@ -16,6 +16,7 @@
         <p class="account-notice" role="status">Log in first to see that page.</p>
     }
 
+    @* TODO: Same as Register: client-side validation, errors linked to their inputs, focus the first invalid field. *@
     <form method="post" class="account-form" novalidate>
         <div asp-validation-summary="ModelOnly" class="account-summary" role="alert"></div>
         <input type="hidden" asp-for="ReturnUrl" />

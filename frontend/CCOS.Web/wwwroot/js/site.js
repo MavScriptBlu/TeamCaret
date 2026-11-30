@@ -10,6 +10,8 @@
   var closeBtn = document.getElementById('menuClose');
   if (!toggle || !menu || !scrim || !closeBtn) return;
 
+  // TODO: Keyboard: Tab can leave the open menu and reach the page behind it. Keep focus in the menu
+  // (for example, set "inert" on the rest of the page, or use <dialog> with showModal).
   function setOpen(open) {
     menu.hidden = !open;
     scrim.hidden = !open;
