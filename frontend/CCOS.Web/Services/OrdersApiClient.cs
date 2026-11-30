@@ -5,11 +5,39 @@ using CCOS.Shared;
 namespace CCOS.Web.Services;
 
 /// <summary>
-/// Calls the order endpoints in CCOS.Api (CAR-91). The signed-in person's API token is added by
-/// <see cref="ApiBearerTokenHandler"/>, so the order belongs to them.
+/// Calls checkout and officer order endpoints in CCOS.Api. The signed-in person's API token is
+/// added by <see cref="ApiBearerTokenHandler"/>.
 /// </summary>
 public sealed class OrdersApiClient(HttpClient http)
 {
+    public Task<IReadOnlyList<OfficerOrderDto>> ListAsync(CancellationToken cancellationToken) =>
+        ListAsync(null, cancellationToken);
+
+    public Task<IReadOnlyList<OfficerOrderDto>> ListAsync(string? status) =>
+        ListAsync(status, CancellationToken.None);
+
+    public async Task<IReadOnlyList<OfficerOrderDto>> ListAsync(
+        string? status,
+        CancellationToken cancellationToken)
+    {
+        string path = string.IsNullOrEmpty(status)
+            ? "api/orders"
+            : $"api/orders?status={Uri.EscapeDataString(status)}";
+
+        return await http.GetFromJsonAsync<List<OfficerOrderDto>>(path, cancellationToken) ?? [];
+    }
+
+    public Task<HttpResponseMessage> ChangeStatusAsync(
+        int orderId,
+        ChangeOrderStatusRequest request) =>
+        ChangeStatusAsync(orderId, request, CancellationToken.None);
+
+    public Task<HttpResponseMessage> ChangeStatusAsync(
+        int orderId,
+        ChangeOrderStatusRequest request,
+        CancellationToken cancellationToken) =>
+        http.PutAsJsonAsync($"api/orders/{orderId}/status", request, cancellationToken);
+
     /// <summary>
     /// Places one order with POST /api/orders. Prices and stock are checked by the API, never sent
     /// from here. Returns the saved order (201), or the status code with the API's sentence and the

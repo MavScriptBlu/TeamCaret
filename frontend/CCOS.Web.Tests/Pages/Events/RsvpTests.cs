@@ -34,7 +34,8 @@ public class RsvpTests
     [InlineData(true, false, false, 0, 0, 30, DetailsModel.RsvpView.Free)]
     [InlineData(false, false, false, 0, 0, 30, DetailsModel.RsvpView.SignIn)]
     [InlineData(true, false, true, 0, 0, 30, DetailsModel.RsvpView.Going)]
-    [InlineData(true, false, false, 10, 10, 30, DetailsModel.RsvpView.Paid)]
+    [InlineData(true, false, false, 10, 10, 30, DetailsModel.RsvpView.Hidden)]
+    [InlineData(true, false, true, 10, 10, 30, DetailsModel.RsvpView.Going)]
     [InlineData(true, false, false, 0, 30, 30, DetailsModel.RsvpView.SoldOut)]
     [InlineData(false, false, false, 0, 30, 30, DetailsModel.RsvpView.SoldOut)]
     public void The_button_matches_the_visitor_and_the_event(bool signedIn, bool member, bool going, int price, int sold, int capacity, DetailsModel.RsvpView expected)
@@ -77,7 +78,7 @@ public class RsvpTests
     }
 
     [Fact]
-    public async Task RSVP_to_a_paid_event_adds_a_ticket_to_the_cart()
+    public async Task RSVP_to_a_paid_event_says_to_use_add_to_cart()
     {
         HttpContext http = SignIn();
         RespondWithEvent(price: 10m);
@@ -86,9 +87,22 @@ public class RsvpTests
 
         IActionResult result = await _model.OnPostRsvpAsync(5, _rsvpApi, CancellationToken.None);
 
-        Assert.Equal("/Cart", Assert.IsType<RedirectToPageResult>(result).PageName);
+        Assert.Equal("/Events/Details", Assert.IsType<RedirectToPageResult>(result).PageName);
         Assert.Equal(0, _mockHttp.GetMatchCount(post));
-        Assert.Equal(1, http.GetCart().QuantityOf(CartItemKind.Ticket, 12));
+        Assert.Equal(0, http.GetCart().QuantityOf(CartItemKind.Ticket, 12));
+        Assert.Equal("This event has paid tickets. Use Add to cart to get them.", _model.TempData[CartMessages.ErrorKey]);
+    }
+
+    [Fact]
+    public void An_event_with_a_free_and_a_paid_ticket_uses_add_to_cart()
+    {
+        EventInfo eventInfo = Event(0, 0, 30) with
+        {
+            TicketTypes = [new TicketTypeInfo("General", 0m, 0m, true, 12), new TicketTypeInfo("VIP", 10m, 10m, true, 13)],
+        };
+
+        Assert.False(DetailsModel.IsFreeEvent(eventInfo));
+        Assert.Equal(DetailsModel.RsvpView.Hidden, DetailsModel.RsvpViewFor(eventInfo, true, false, false, DateTime.UtcNow));
     }
 
     [Fact]

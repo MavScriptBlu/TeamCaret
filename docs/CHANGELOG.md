@@ -2,10 +2,21 @@
 
 Database and design decisions, newest first.
 
+## 2026-11-28 · CAR-96 Officer order management
+
+- Added the Officer-only `/Officer/Orders` page. It uses the Venues card layout and shows the customer, order date, purchased item snapshots, charged total and status, with filters for Pending, Paid, Picked up and Canceled.
+- Added Officer-protected `GET /api/orders` (optional status filter) and `PUT /api/orders/{id}/status`. The Officer list uses its own shared DTO so the existing CAR-91 checkout/order contract stays intact.
+- Status rules are enforced by the order entity and API: Pending → Paid or Canceled; Paid → Picked up or Canceled; Picked up and Canceled are final. Invalid transitions and stale updates return 409. An accidentally Paid order cannot currently be reset to Pending.
+- Cancel asks for confirmation, then changes status, restores merchandise stock and releases purchased event seats in one transaction. Repeating or racing a stale cancel cannot restore inventory twice. Cancellation does not issue a payment refund; the UI warns officers.
+- Added the Orders link to the Officers navigation group. The API uses PostgreSQL `xmin` as the order concurrency token; SQLite tests use a regular token.
+- Migration `AddOrderManagementLifecycle` maps legacy `Fulfilled` orders to `Picked up` and updates the allowed-status constraint. Its rollback refuses to proceed while Paid orders exist rather than silently losing that status.
+- Tests: Officer API tests cover order snapshots/filtering, status transitions, cancellation inventory restoration, invalid transitions, unknown IDs and 401/403 access. Web tests cover page-model filtering, status posts, conflicts and API failures. Full suites passed: API 156/156; Web 215/215. PostgreSQL order-status concurrency has not yet been directly tested with competing requests.
+
 ## 2026-11-27 · CAR-94 RSVP
 
 - The RSVP button on the event page works. Signing in is required ("Log in to RSVP" goes to Log in and back).
-- **Free events** (price $0 for this visitor): RSVP reserves one ticket right away and the page says "You're going" with the ticket count. **Paid events**: RSVP adds one ticket of the cheapest type to the cart and goes to the cart; checkout finishes it (CAR-93).
+- **Free events** (every ticket on sale costs this visitor $0): RSVP reserves one ticket right away and the page says "You're going" with the ticket count.
+- Decision (from Seng's review): one button per event. Free events show only **RSVP**, and paid events show only **Add to cart** (CAR-92), so the page never offers two ways to get the same ticket. An event with a free and a paid ticket type counts as paid. Anyone holding a ticket, free or paid, sees "You're going".
 - **Members only**: non-members see a disabled RSVP button and why. **Sold out**: the button says "Sold out" and can't be clicked. Once the event starts, the RSVP area is hidden.
 - **Cancel RSVP** gives the seat back: the free tickets are marked Canceled, `Events.TicketsSold` goes down in the same transaction, and an order that was only the RSVP is marked Canceled (so My orders, CAR-95, shows it canceled).
 - Decision: an RSVP is a normal order of one free ticket (`RsvpRepository` calls `OrderRepository.PlaceOrderAsync`), so seats, members-only events and start times are checked exactly like checkout. Someone already going isn't booked twice. Paid tickets aren't RSVPs, so Cancel RSVP leaves them alone (officers handle those, CAR-96).
@@ -13,7 +24,7 @@ Database and design decisions, newest first.
 - `EventDto` gets `TicketsSold` (last and optional, so older callers keep working), so the event page can say "Sold out".
 - CAR-102 (bug from Blu's review): the cart now counts sold seats. `EventInfo.SeatsLeft` (capacity less `TicketsSold`) is used by Add to cart, the Qty box, `CartLoader` and the RSVP button, so a sold out event says "Sold out." and can't go in the cart, and a ticket line over the seats left is lowered with a note. The order API still checks again when the order is placed.
 - From Blu's CAR-95 review: a canceled free RSVP that was in the same order as merch no longer shows under Upcoming on My orders. `OrderLineDto.CanceledTickets` says how many of a line's tickets were canceled, and My orders only counts the ones still good.
-- Tests: `RsvpApiTests` (RSVP holds a seat, no double booking, sold out, members only, paid refused, cancel gives the seat back and cancels the order, nothing to cancel, 401) and `RsvpTests` on the website (what the button shows, free RSVP, paid goes to the cart, refused, signed out, cancel, API down).
+- Tests: `RsvpApiTests` (RSVP holds a seat, no double booking, sold out, members only, paid refused, cancel gives the seat back and cancels the order, nothing to cancel, 401) and `RsvpTests` on the website (what the button shows, free RSVP, a paid event says to use Add to cart, free and paid ticket types count as paid, refused, signed out, cancel, API down).
 
 ## 2026-11-27 · CAR-95 My orders
 

@@ -117,7 +117,7 @@ else
                             <p class="price-tag-hint">Member price: <a asp-page="/Account/Login" asp-route-returnUrl="@(HttpContext.Request.Path)">log in as a member</a> to see it.</p>
                         }
                     </div>
-                    @* Add tickets to the cart (CAR-92). The page checks the rules again when the button is pressed. *@
+                    @* Add tickets to the cart (CAR-92), for paid events. Free events use RSVP instead. The page checks the rules again when the button is pressed. *@
                     @if (Model.CanAddTickets)
                     {
                         <form class="event-add-to-cart" method="post" asp-page-handler="AddToCart" asp-route-id="@ev.EventId">
@@ -152,7 +152,7 @@ else
                     {
                         <p class="event-in-cart">@Model.TicketsInCart in your cart · <a asp-page="/Cart">View cart</a></p>
                     }
-                    @* RSVP (CAR-94): free events reserve a ticket right away; paid events add one to the cart. *@
+                    @* RSVP (CAR-94): free events only, and it reserves a ticket right away. "You're going" shows for any ticket. *@
                     @switch (Model.Rsvp)
                     {
                         case DetailsModel.RsvpView.Going:
@@ -170,12 +170,6 @@ else
                             <form method="post" asp-page-handler="Rsvp" asp-route-id="@ev.EventId">
                                 <button type="submit" class="event-rsvp">RSVP</button>
                             </form>
-                            break;
-                        case DetailsModel.RsvpView.Paid:
-                            <form method="post" asp-page-handler="Rsvp" asp-route-id="@ev.EventId">
-                                <button type="submit" class="event-rsvp">RSVP</button>
-                            </form>
-                            <p class="event-rsvp-note">Adds a ticket to your cart. Reserve it at checkout, pay in person.</p>
                             break;
                         case DetailsModel.RsvpView.SignIn:
                             <a class="event-rsvp event-rsvp-link" asp-page="/Account/Login" asp-route-returnUrl="@(HttpContext.Request.Path)">Log in to RSVP</a>

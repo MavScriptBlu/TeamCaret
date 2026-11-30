@@ -130,6 +130,13 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
     {
         var cart = HttpContext.GetCart();
         TicketsInCart = cart.TicketsFor(eventInfo.EventId);
+
+        // A free event uses the RSVP button instead (one button per event, from Seng's review).
+        if (IsFreeEvent(eventInfo))
+        {
+            return;
+        }
+
         // Never more than the order API takes of one item at a time (CAR-103).
         MaxMoreTickets = Cart.LimitPerLine(Math.Max(0, eventInfo.SeatsLeft - TicketsInCart));
         NoTicketsReason = WhyNoTickets(eventInfo, User.IsCurrentMember(), DateTime.UtcNow)
@@ -206,11 +213,11 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
             return RedirectToPage("/Events/Index");
         }
 
-        // A paid event: one ticket of the cheapest type goes in the cart, then on to the cart.
-        var cheapest = CheapestTicket(eventInfo);
-        if (cheapest is not null && Cart.PriceYouPay(cheapest.Price, cheapest.MemberPrice) > 0m)
+        // A paid event has no RSVP button; its tickets go through Add to cart and checkout.
+        if (!IsFreeEvent(eventInfo))
         {
-            return await AddRsvpTicketToCartAsync(eventInfo, cheapest, cancellationToken);
+            TempData[CartMessages.ErrorKey] = PaidEventUseCart;
+            return RedirectToPage("/Events/Details", new { id = eventId });
         }
 
         var response = await SendRsvpAsync(() => rsvpApi.RsvpAsync(eventId, cancellationToken), eventId, cancellationToken);
@@ -251,19 +258,6 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
             EventLoadFailedLog(logger, eventId, ex);
             return (null, true);
         }
-    }
-
-    // RSVP to a paid event: one ticket in the cart (with the usual Add to cart checks), then the cart.
-    private async Task<IActionResult> AddRsvpTicketToCartAsync(EventInfo eventInfo, TicketTypeInfo ticketType, CancellationToken cancellationToken)
-    {
-        var added = await OnPostAddToCartAsync(eventInfo.EventId, ticketType.TicketTypeId, 1, cancellationToken);
-        if (TempData.Peek(CartMessages.MessageKey) is not string)
-        {
-            return added;
-        }
-
-        TempData[CartMessages.MessageKey] = $"Added a {eventInfo.Name} ticket to your cart. Check out to finish your RSVP.";
-        return RedirectToPage("/Cart");
     }
 
     // Calls an RSVP endpoint. Null when the API can't be reached.
@@ -315,8 +309,8 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
 
     /// <summary>
     /// What the RSVP area shows, in order: nothing when tickets aren't on sale or sales have
-    /// closed; Sold out; Going; Log in to RSVP; Members only; then RSVP (free) or RSVP and pay at
-    /// checkout (paid).
+    /// closed; Going; nothing for a paid event (its tickets go through Add to cart); then, for a
+    /// free event, Sold out, Log in to RSVP, Members only, or RSVP.
     /// </summary>
     /// <param name="eventInfo">The event.</param>
     /// <param name="isSignedIn">True when someone is signed in.</param>
@@ -325,8 +319,7 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
     /// <param name="nowUtc">The time now, in UTC.</param>
     public static RsvpView RsvpViewFor(EventInfo eventInfo, bool isSignedIn, bool isCurrentMember, bool isGoing, DateTime nowUtc)
     {
-        var cheapest = CheapestTicket(eventInfo);
-        if (cheapest is null || eventInfo.StartsAtUtc <= nowUtc)
+        if (!eventInfo.TicketTypes.Any(ticketType => ticketType.IsActive) || eventInfo.StartsAtUtc <= nowUtc)
         {
             return RsvpView.Hidden;
         }
@@ -334,6 +327,11 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
         if (isGoing)
         {
             return RsvpView.Going;
+        }
+
+        if (!IsFreeEvent(eventInfo))
+        {
+            return RsvpView.Hidden;
         }
 
         if (eventInfo.SeatsLeft <= 0)
@@ -351,14 +349,21 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
             return RsvpView.MembersOnly;
         }
 
-        return Cart.PriceYouPay(cheapest.Price, cheapest.MemberPrice) == 0m ? RsvpView.Free : RsvpView.Paid;
+        return RsvpView.Free;
     }
 
-    // The active ticket type that costs this visitor the least, or null when none are on sale.
-    private static TicketTypeInfo? CheapestTicket(EventInfo eventInfo) => eventInfo.TicketTypes
-        .Where(ticketType => ticketType.IsActive)
-        .OrderBy(ticketType => Cart.PriceYouPay(ticketType.Price, ticketType.MemberPrice))
-        .FirstOrDefault();
+    /// <summary>
+    /// True when every ticket on sale costs this visitor nothing. A free event gets the RSVP
+    /// button; any other event gets Add to cart, so the page never shows both.
+    /// </summary>
+    /// <param name="eventInfo">The event.</param>
+    public static bool IsFreeEvent(EventInfo eventInfo)
+    {
+        var onSale = eventInfo.TicketTypes.Where(ticketType => ticketType.IsActive).ToList();
+        return onSale.Count > 0 && onSale.All(ticketType => Cart.PriceYouPay(ticketType.Price, ticketType.MemberPrice) == 0m);
+    }
+
+    private const string PaidEventUseCart = "This event has paid tickets. Use Add to cart to get them.";
 
     private const string RsvpTryAgainLater = "We couldn't update your RSVP right now. Please try again in a few minutes.";
 
@@ -491,9 +496,6 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
 
         /// <summary>A free event: RSVP reserves a ticket right away.</summary>
         Free,
-
-        /// <summary>A paid event: RSVP adds a ticket to the cart.</summary>
-        Paid,
 
         /// <summary>Members only, and the visitor isn't a current member.</summary>
         MembersOnly,

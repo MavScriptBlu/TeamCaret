@@ -22,11 +22,7 @@ internal static class TestAccounts
 
     public static async Task SignInAsOfficerAsync(WebApplicationFactory<Program> factory, HttpClient client)
     {
-        var email = $"officer-{Guid.NewGuid():N}@ccos.test";
-        var register = await client.PostAsJsonAsync(
-            "/api/account/register",
-            new RegisterAccountRequest("Test", "Officer", email, TestSecret));
-        register.EnsureSuccessStatusCode();
+        string email = await RegisterAsync(client, "Test", "Officer");
 
         using (var scope = factory.Services.CreateScope())
         {
@@ -39,9 +35,32 @@ internal static class TestAccounts
             await db.SaveChangesAsync();
         }
 
-        var login = await client.PostAsJsonAsync("/api/auth/login", new { email, password = TestSecret });
+        await SignInAsync(client, email);
+    }
+
+    public static async Task SignInAsMemberAsync(HttpClient client)
+    {
+        string email = await RegisterAsync(client, "Test", "Member");
+        await SignInAsync(client, email);
+    }
+
+    private static async Task<string> RegisterAsync(HttpClient client, string firstName, string lastName)
+    {
+        string email = $"{lastName.ToLowerInvariant()}-{Guid.NewGuid():N}@ccos.test";
+        using HttpResponseMessage register = await client.PostAsJsonAsync(
+            "/api/account/register",
+            new RegisterAccountRequest(firstName, lastName, email, TestSecret));
+        register.EnsureSuccessStatusCode();
+        return email;
+    }
+
+    private static async Task SignInAsync(HttpClient client, string email)
+    {
+        using HttpResponseMessage login = await client.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email, password = TestSecret });
         login.EnsureSuccessStatusCode();
-        var body = await login.Content.ReadFromJsonAsync<JsonElement>();
+        JsonElement body = await login.Content.ReadFromJsonAsync<JsonElement>();
         client.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", body.GetProperty("accessToken").GetString());
     }
