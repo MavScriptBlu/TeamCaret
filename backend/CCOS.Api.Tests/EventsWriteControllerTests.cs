@@ -410,11 +410,11 @@ public class EventsWriteControllerTests : IClassFixture<WebApplicationFactory<Pr
     [Fact]
     public async Task Officer_list_includes_removed_and_past_events()
     {
-        var list = await _client.GetFromJsonAsync<List<EventDto>>("/api/events/officer");
+        var list = await _client.GetFromJsonAsync<List<OfficerEventDto>>("/api/events/officer");
 
         Assert.NotNull(list);
-        Assert.Contains(list, item => item.EventId == _removedEventId && !item.IsActive);
-        Assert.Contains(list, item => item.EventId == _soldEventId);
+        Assert.Contains(list, item => item.Event.EventId == _removedEventId && !item.Event.IsActive);
+        Assert.Contains(list, item => item.Event.EventId == _soldEventId);
     }
 
     [Fact]

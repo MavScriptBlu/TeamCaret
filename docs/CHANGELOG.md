@@ -2,6 +2,15 @@
 
 Database and design decisions, newest first.
 
+## 2026-11-29 · CAR-97 Officer event attendees
+
+- Manage events shows each event's live seat count as "X of Y going" and links to its Who's coming page. Capacity comes from `TicketCapacity`; going counts one registration per seat.
+- Added officer-protected `GET /api/events/officer/{id}/attendees`, returning attendee name, purchase-time ticket name and order status. Canceled registrations and registrations on canceled orders are excluded; inactive events remain visible to officers, and an event with no attendees returns an empty list.
+- The officer event-list response carries a grouped count using the same live-registration rule as the attendee list. Public event endpoints and their response contracts are unchanged; attendee names stay officer-only.
+- Added the Officer page with alphabetical attendee sorting, readable order-status labels, an empty state, a 404 for an unknown event, and friendly API-unavailable feedback. Reused the existing Officer styles and folder-level authorization.
+- No schema change or migration. Check-in is not included; paging can be considered if attendee lists grow.
+- Tests: API integration tests cover attendee fields/counts, multi-ticket orders, cancellation, event isolation, inactive/empty/unknown events, authorization and public-response privacy. Web page-model tests cover attendee loading, empty results, 404 and API failure. Targeted runs passed (API 36, Web 15); solution build succeeded.
+
 ## 2026-11-28 · CAR-96 Officer order management
 
 - Added the Officer-only `/Officer/Orders` page. It uses the Venues card layout and shows the customer, order date, purchased item snapshots, charged total and status, with filters for Pending, Paid, Picked up and Canceled.

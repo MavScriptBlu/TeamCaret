@@ -30,7 +30,7 @@ public class IndexModel(EventsApiClient eventsApi, ILogger<IndexModel> logger) :
     /// <summary>
     /// Events to show after filtering.
     /// </summary>
-    public IReadOnlyList<EventDto> Events { get; private set; } = [];
+    public IReadOnlyList<OfficerEventDto> Events { get; private set; } = [];
 
     /// <summary>
     /// Number of events before filtering. Zero means there are no events yet.
@@ -48,7 +48,7 @@ public class IndexModel(EventsApiClient eventsApi, ILogger<IndexModel> logger) :
     /// </summary>
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
-        IReadOnlyList<EventDto> all;
+        IReadOnlyList<OfficerEventDto> all;
         try
         {
             all = await eventsApi.ListAllAsync(cancellationToken);
@@ -68,8 +68,8 @@ public class IndexModel(EventsApiClient eventsApi, ILogger<IndexModel> logger) :
         TotalCount = all.Count;
         Events = Show switch
         {
-            "active" => all.Where(item => item.IsActive).ToList(),
-            "inactive" => all.Where(item => !item.IsActive).ToList(),
+            "active" => all.Where(item => item.Event.IsActive).ToList(),
+            "inactive" => all.Where(item => !item.Event.IsActive).ToList(),
             _ => all,
         };
     }

@@ -17,7 +17,10 @@ namespace CCOS.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/events")]
-public class EventsController(EventRepository events, IAuthorizationService authorization) : ControllerBase
+public class EventsController(
+    EventRepository events,
+    EventAttendeeRepository attendees,
+    IAuthorizationService authorization) : ControllerBase
 {
     /// <summary>
     /// GET /api/events: upcoming events with venue name and ticket types.
@@ -52,14 +55,38 @@ public class EventsController(EventRepository events, IAuthorizationService auth
 
     /// <summary>
     /// GET /api/events/officer: the officer event list (CAR-56). Every event, removed and past
-    /// ones too, newest start first.
+    /// ones too, newest start first, with a count of live ticket registrations.
     /// </summary>
     [HttpGet("officer")]
     [Authorize(Policy = ClubPolicies.Officer)]
-    public async Task<IReadOnlyList<EventDto>> ListForOfficers(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<OfficerEventDto>> ListForOfficers(CancellationToken cancellationToken)
     {
         var items = await events.ListAllAsync(cancellationToken);
-        return items.Select(@event => ToDto(@event, includeMemberPrice: true)).ToList();
+        var goingCounts = await attendees.CountGoingByEventAsync(cancellationToken);
+
+        return items.Select(@event => new OfficerEventDto(
+            ToDto(@event, includeMemberPrice: true),
+            goingCounts.TryGetValue(@event.EventId, out int count) ? count : 0)).ToList();
+    }
+
+    /// <summary>
+    /// GET /api/events/officer/{id}/attendees: live ticket registrations for an event in any state.
+    /// Inactive events remain visible to officers; an unknown event returns 404.
+    /// </summary>
+    [HttpGet("officer/{id:int}/attendees")]
+    [Authorize(Policy = ClubPolicies.Officer)]
+    public async Task<ActionResult<EventAttendeesDto>> ListAttendeesForOfficers(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var @event = await events.FindAsync(id, cancellationToken);
+        if (@event is null)
+        {
+            return NotFound();
+        }
+
+        var eventAttendees = await attendees.ListForEventAsync(id, cancellationToken);
+        return Ok(new EventAttendeesDto(@event.EventId, @event.Name, eventAttendees));
     }
 
     /// <summary>

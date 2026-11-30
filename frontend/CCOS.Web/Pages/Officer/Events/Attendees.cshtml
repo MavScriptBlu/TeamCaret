@@ -1,0 +1,64 @@
+@page "{id:int}"
+@model CCOS.Web.Pages.Officer.Events.AttendeesModel
+@using CCOS.Shared
+@{
+	var eventData = Model.Event;
+	ViewData["Title"] = eventData is null ? "Who's coming" : $"Who's coming to {eventData.EventName}";
+}
+
+<link rel="stylesheet" href="~/css/products.css" asp-append-version="true" />
+
+<div class="officer-head">
+	<h1>@ViewData["Title"]</h1>
+	<a class="officer-pill" asp-page="/Officer/Events/Index">Back to Manage events</a>
+</div>
+
+@if (Model.LoadFailed)
+{
+	<p class="products-empty" role="alert">The attendee list couldn't be loaded right now. Please try again later.</p>
+}
+else if (eventData is null)
+{
+	<section class="products-empty" role="alert">
+		<h2>Event not found</h2>
+		<p>We couldn't find that event.</p>
+	</section>
+}
+else
+{
+	var attendees = eventData.Attendees;
+	if (attendees.Count == 0)
+	{
+		<div class="products-empty">
+			<p>No one has signed up for this event yet.</p>
+		</div>
+	}
+	else
+	{
+		<p class="products-count" role="status">@attendees.Count @(attendees.Count == 1 ? "ticket" : "tickets") going</p>
+		<ul class="venues-grid">
+			@foreach (var attendee in attendees)
+			{
+				var statusClass = attendee.OrderStatus == OrderStatuses.Pending ? "pending"
+					: attendee.OrderStatus == OrderStatuses.Paid ? "paid"
+					: attendee.OrderStatus == OrderStatuses.PickedUp ? "picked up"
+					: attendee.OrderStatus == OrderStatuses.Canceled ? "canceled"
+					: "";
+				<li>
+					<article class="venue-card">
+						<div class="venue-card-body">
+							<div class="venue-card-head">
+								<h2>@attendee.Name</h2>
+							</div>
+							<p class="venue-fact"><strong>Ticket:</strong> @attendee.TicketName</p>
+							<p class="venue-fact">
+								<strong>Order status:</strong>
+								<span class="venue-tag @statusClass">@attendee.OrderStatus</span>
+							</p>
+						</div>
+					</article>
+				</li>
+			}
+		</ul>
+	}
+}

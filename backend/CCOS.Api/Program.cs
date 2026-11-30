@@ -78,6 +78,7 @@ builder.Services.AddHealthChecks()
 // One repository per web request, so it shares that request's database connection.
 builder.Services.AddScoped<ProductRepository>();
 builder.Services.AddScoped<EventRepository>();
+builder.Services.AddScoped<EventAttendeeRepository>();
 builder.Services.AddScoped<VenueRepository>();
 builder.Services.AddScoped<MemberRepository>();
 builder.Services.AddScoped<AccountRepository>();

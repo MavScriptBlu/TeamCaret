@@ -33,12 +33,28 @@ public sealed class EventsApiClient(HttpClient http)
     }
 
     /// <summary>
-    /// Every event, removed and past ones too, from GET /api/events/officer (CAR-56).
+    /// Every event, removed and past ones too, with live ticket counts, from GET /api/events/officer (CAR-56).
     /// For the officer event list.
     /// </summary>
-    public async Task<IReadOnlyList<EventDto>> ListAllAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<OfficerEventDto>> ListAllAsync(CancellationToken cancellationToken = default)
     {
-        return await http.GetFromJsonAsync<List<EventDto>>("api/events/officer", cancellationToken) ?? [];
+        return await http.GetFromJsonAsync<List<OfficerEventDto>>("api/events/officer", cancellationToken) ?? [];
+    }
+
+    /// <summary>
+    /// The attendee list for an event in any state from GET /api/events/officer/{id}/attendees,
+    /// or null when there's no event with that id.
+    /// </summary>
+    public async Task<EventAttendeesDto?> GetAttendeesForOfficerAsync(int eventId, CancellationToken cancellationToken = default)
+    {
+        using var response = await http.GetAsync($"api/events/officer/{eventId}/attendees", cancellationToken);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<EventAttendeesDto>(cancellationToken);
     }
 
     /// <summary>
