@@ -58,13 +58,13 @@ else
         @for (var index = 0; index < Model.Events.Count; index++)
         {
             var item = Model.Events[index];
-            var ticketType = item.TicketTypes.FirstOrDefault(candidate => candidate.IsActive);
+            var ticketType = item.Event.TicketTypes.FirstOrDefault(candidate => candidate.IsActive);
             <li>
-                <details class="officer-product @(item.IsActive ? "" : "is-inactive")"
-                          open="@(Model.ExpandedId == item.EventId || (Model.ExpandedId is null && index == 0))">
+                <details class="officer-product @(item.Event.IsActive ? "" : "is-inactive")"
+                          open="@(Model.ExpandedId == item.Event.EventId || (Model.ExpandedId is null && index == 0))">
                     <summary>
-                        <span class="officer-product-name">@item.Name</span>
-                        @if (!item.IsActive)
+                        <span class="officer-product-name">@item.Event.Name</span>
+                        @if (!item.Event.IsActive)
                         {
                             <span class="officer-badge">Removed</span>
                         }
@@ -77,15 +77,19 @@ else
                         </div>
 
                         <div class="officer-product-details">
-                            @if (!item.IsActive)
+                            @if (!item.Event.IsActive)
                             {
                                 <p class="officer-deactivated">Removed from the event list. Nothing was deleted. Restore it any time.</p>
                             }
                             <dl class="officer-facts">
-                                <div><dt>Name</dt><dd>@item.Name</dd></div>
-                                <div><dt>When</dt><dd>@ClubTime.FormatRange(item.StartsAtUtc, item.EndsAtUtc)</dd></div>
-                                <div><dt>Venue</dt><dd>@item.VenueName</dd></div>
-                                <div><dt>Capacity</dt><dd>@item.TicketCapacity@(item.MembersOnly ? " (members only)" : "")</dd></div>
+                                <div><dt>Name</dt><dd>@item.Event.Name</dd></div>
+                                <div><dt>When</dt><dd>@ClubTime.FormatRange(item.Event.StartsAtUtc, item.Event.EndsAtUtc)</dd></div>
+                                <div><dt>Venue</dt><dd>@item.Event.VenueName</dd></div>
+                                <div><dt>Going</dt><dd>@item.GoingCount of @item.Event.TicketCapacity going</dd></div>
+                                @if (item.Event.MembersOnly)
+                                {
+                                    <div><dt>Access</dt><dd>Members only</dd></div>
+                                }
                                 <div>
                                     <dt>Ticket</dt>
                                     <dd>
@@ -100,24 +104,24 @@ else
                                         }
                                     </dd>
                                 </div>
-                                <div><dt>In the event list</dt><dd>@(item.IsActive ? "Yes" : "No, removed")</dd></div>
+                                <div><dt>In the event list</dt><dd>@(item.Event.IsActive ? "Yes" : "No, removed")</dd></div>
                             </dl>
                         </div>
                     </div>
 
                     <div class="officer-product-actions">
-                        @if (item.IsActive)
+                        @if (item.Event.IsActive)
                         {
                             <form method="post"
                                   asp-page-handler="Remove"
-                                  asp-route-id="@item.EventId"
+                                  asp-route-id="@item.Event.EventId"
                                   asp-route-show="@Model.Show"
                                   class="officer-delete-form"
                                   data-remove-form>
                                 <button type="button"
                                         class="officer-delete"
                                         data-remove-button
-                                        data-remove-name="@item.Name"
+                                        data-remove-name="@item.Event.Name"
                                         data-remove-row=".officer-product"
                                         aria-haspopup="dialog"
                                         aria-controls="removeDialog">
@@ -129,13 +133,14 @@ else
                         {
                             <form method="post"
                                   asp-page-handler="Restore"
-                                  asp-route-id="@item.EventId"
+                                  asp-route-id="@item.Event.EventId"
                                   asp-route-show="@Model.Show">
                                 <button type="submit" class="officer-pill">Restore event</button>
                             </form>
                         }
                         <span class="officer-product-links">
-                            <a class="officer-pill" asp-page="/Officer/Events/Edit" asp-route-id="@item.EventId">Edit event</a>
+                            <a class="officer-pill" asp-page="/Officer/Events/Attendees" asp-route-id="@item.Event.EventId">Who's coming</a>
+                            <a class="officer-pill" asp-page="/Officer/Events/Edit" asp-route-id="@item.Event.EventId">Edit event</a>
                         </span>
                     </div>
                 </details>
