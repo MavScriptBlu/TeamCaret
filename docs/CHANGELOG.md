@@ -12,7 +12,20 @@ Database and design decisions, newest first.
 - New endpoints: `GET`, `POST` and `DELETE /api/events/{id}/rsvp` (status, RSVP, cancel). They skip the anti-forgery check on purpose, like `POST /api/orders`: the API only takes bearer tokens (CAR-83).
 - `EventDto` gets `TicketsSold` (last and optional, so older callers keep working), so the event page can say "Sold out".
 - CAR-102 (bug from Blu's review): the cart now counts sold seats. `EventInfo.SeatsLeft` (capacity less `TicketsSold`) is used by Add to cart, the Qty box, `CartLoader` and the RSVP button, so a sold out event says "Sold out." and can't go in the cart, and a ticket line over the seats left is lowered with a note. The order API still checks again when the order is placed.
+- From Blu's CAR-95 review: a canceled free RSVP that was in the same order as merch no longer shows under Upcoming on My orders. `OrderLineDto.CanceledTickets` says how many of a line's tickets were canceled, and My orders only counts the ones still good.
 - Tests: `RsvpApiTests` (RSVP holds a seat, no double booking, sold out, members only, paid refused, cancel gives the seat back and cancels the order, nothing to cancel, 401) and `RsvpTests` on the website (what the button shows, free RSVP, paid goes to the cart, refused, signed out, cancel, API down).
+
+## 2026-11-27 · CAR-95 My orders
+
+- New `GET /api/orders/mine`: the signed-in customer's own orders, newest first, with each line's name, quantity, price and (for tickets) its event. Nobody else's orders ever come back; 401 when not signed in. `OrderRepository.ListForCustomerAsync` reads them without tracking.
+- New `/MyOrders` page, linked as **My orders** in the header next to "Hi, …" when signed in. Signing in is required (Log in and back).
+- **Upcoming events** first: every upcoming event the person has tickets or an RSVP for, with its date, time, venue and ticket count, and a link to the event page (where Cancel RSVP goes, CAR-94). Tickets in canceled orders and events that are over or removed are left out.
+- **Orders** next: order number, date (club time), items, total and a colored status tag. Pending shows as "Pending (pay in person)"; Paid, Picked up and Canceled are ready for the officer orders page (CAR-96).
+- Empty state: "No orders yet" with links to Merch and Events. API down: a friendly message.
+- Decision: the page has its own small `MyOrdersApiClient`, so this story doesn't depend on checkout's `OrdersApiClient` (CAR-93, #219) and the two PRs can merge in either order.
+- Tests: `MyOrdersApiTests` (only your own orders, newest first, ticket lines name their event, empty list, 401) and `MyOrdersModelTests` (orders and statuses, upcoming events, past or removed events left out, empty state, API down).
+
+## 2026-11-25 · Order errors say the item's name, not its id
 
 ## 2026-11-26 · CAR-98 / CAR-53 CCOS is live on Azure
 

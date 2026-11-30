@@ -32,4 +32,11 @@ public record OrderLineDto(
     int? EventId,
     int Quantity,
     decimal UnitPrice,
-    decimal LineTotal);
+    decimal LineTotal)
+{
+    /// <summary>
+    /// How many of this line's tickets were canceled (a canceled RSVP gives its seat back). Always
+    /// 0 for merch. The order itself isn't canceled while merch on it still counts.
+    /// </summary>
+    public int CanceledTickets { get; init; }
+}
