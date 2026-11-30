@@ -275,7 +275,11 @@ public sealed class OrderRepository(AppDbContext db, TicketBookingRepository tic
         }
 
         // ---- Hold the stock and seats, then save (all or nothing) ----
-        await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        // A caller that already opened a transaction (an RSVP, CAR-94) keeps it, and commits or
+        // rolls back itself. Otherwise this order gets its own.
+        await using IDbContextTransaction? transaction = db.Database.CurrentTransaction is null
+            ? await db.Database.BeginTransactionAsync(cancellationToken)
+            : null;
 
         // Merch: take the stock down one product at a time, lowest id first, so two orders always
         // lock products in the same order and can't block each other.
@@ -316,7 +320,10 @@ public sealed class OrderRepository(AppDbContext db, TicketBookingRepository tic
         Order order = BuildOrder(customerId, pricedLines, nowUtc);
         db.Orders.Add(order);
         await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
 
         return PlaceOrderResult.Placed(order);
     }

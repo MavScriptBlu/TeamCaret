@@ -31,7 +31,9 @@ public sealed class RsvpRepository(AppDbContext db, OrderRepository orders)
 
     /// <summary>
     /// RSVPs a customer to an event: places an order for one ticket of a type that's free for them.
-    /// Someone already going isn't booked twice.
+    /// Someone already going isn't booked twice, even when two RSVPs arrive at the same moment
+    /// (a double click or two tabs): the check and the order happen in one transaction that holds
+    /// a lock on the customer's row, so the second RSVP waits and then sees the first ticket.
     /// </summary>
     /// <param name="customerId">Who is going.</param>
     /// <param name="isCurrentMember">True for a current member (member prices, members-only events).</param>
@@ -39,6 +41,14 @@ public sealed class RsvpRepository(AppDbContext db, OrderRepository orders)
     /// <param name="cancellationToken">Lets the caller stop the work early.</param>
     public async Task<RsvpResult> RsvpAsync(int customerId, bool isCurrentMember, int eventId, CancellationToken cancellationToken)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        // An update that changes nothing still locks the customer's row until this transaction
+        // ends, so this customer's RSVPs run one at a time.
+        await db.Customers
+            .Where(customer => customer.CustomerId == customerId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(customer => customer.FirstName, customer => customer.FirstName), cancellationToken);
+
         RsvpStatus status = await GetStatusAsync(customerId, eventId, cancellationToken);
         if (status.Tickets > 0)
         {
@@ -69,6 +79,12 @@ public sealed class RsvpRepository(AppDbContext db, OrderRepository orders)
             [new OrderRequestLine(free.ProductId, 1)],
             cancellationToken);
 
+        if (placed.Outcome == PlaceOrderOutcome.Placed)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        // Anything else rolls back when the transaction is disposed without a commit.
         return placed.Outcome switch
         {
             PlaceOrderOutcome.Placed => new RsvpResult(RsvpOutcome.Going, null),
@@ -105,8 +121,25 @@ public sealed class RsvpRepository(AppDbContext db, OrderRepository orders)
             return 0;
         }
 
+        // Claim the tickets first: only rows still Purchased change. A second cancel at the same
+        // moment waits for this one, then finds nothing left to claim, so seats only go back once.
+        DateTime now = DateTime.UtcNow;
+        List<int> rsvpIds = rsvps.Select(rsvp => rsvp.TicketRegistrationId).ToList();
+        int seats = await db.TicketRegistrations
+            .Where(registration => rsvpIds.Contains(registration.TicketRegistrationId)
+                && registration.Status == RegistrationStatus.Purchased)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(registration => registration.Status, RegistrationStatus.Canceled)
+                    .SetProperty(registration => registration.CanceledAtUtc, now),
+                cancellationToken);
+        if (seats == 0)
+        {
+            await transaction.CommitAsync(cancellationToken);
+            return 0;
+        }
+
         // Give the seats back. The ">=" check keeps the count from going below zero.
-        int seats = rsvps.Count;
         int updated = await db.Events
             .Where(e => e.EventId == eventId && e.TicketsSold >= seats)
             .ExecuteUpdateAsync(setters => setters.SetProperty(e => e.TicketsSold, e => e.TicketsSold - seats), cancellationToken);
@@ -115,11 +148,12 @@ public sealed class RsvpRepository(AppDbContext db, OrderRepository orders)
             throw new InvalidOperationException($"Event {eventId} has fewer sold tickets than the RSVPs being canceled.");
         }
 
-        DateTime now = DateTime.UtcNow;
+        // The rows are already canceled in the database; match the loaded copies so the order check
+        // below sees it, without saving them a second time.
         foreach (TicketRegistration rsvp in rsvps)
         {
             rsvp.Status = RegistrationStatus.Canceled;
-            rsvp.CanceledAtUtc = now;
+            db.Entry(rsvp).Property(registration => registration.Status).IsModified = false;
         }
 
         // An RSVP order is just the ticket: once nothing on it is still good, the order is canceled too.

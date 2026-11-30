@@ -160,14 +160,14 @@ else
                                 <p><strong>You're going.</strong> @(Model.RsvpTickets == 1 ? "1 ticket" : $"{Model.RsvpTickets} tickets") · <a href="/MyOrders">My orders</a></p>
                                 @if (Model.CanCancelRsvp)
                                 {
-                                    <form method="post" asp-page-handler="CancelRsvp" asp-route-id="@ev.EventId">
+                                    <form method="post" asp-page-handler="CancelRsvp" asp-route-id="@ev.EventId" data-submit-once data-busy-text="Canceling…">
                                         <button type="submit" class="event-rsvp-cancel">Cancel RSVP</button>
                                     </form>
                                 }
                             </div>
                             break;
                         case DetailsModel.RsvpView.Free:
-                            <form method="post" asp-page-handler="Rsvp" asp-route-id="@ev.EventId">
+                            <form method="post" asp-page-handler="Rsvp" asp-route-id="@ev.EventId" data-submit-once data-busy-text="Saving…">
                                 <button type="submit" class="event-rsvp">RSVP</button>
                             </form>
                             break;
@@ -199,6 +199,7 @@ else
 
 @section Scripts {
     <script src="~/js/officer-remove-dialog.js" asp-append-version="true"></script>
+    <script src="~/js/submit-once.js" asp-append-version="true"></script>
     <script>
         (function () {
             var options = document.getElementById('eventOptions');
