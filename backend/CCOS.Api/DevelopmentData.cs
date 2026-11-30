@@ -31,8 +31,8 @@ public static class DevelopmentData
         bool useLocalDatabase,
         CancellationToken cancellationToken = default)
     {
-        using var scope = services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        using IServiceScope scope = services.CreateScope();
+        AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
         if (useLocalDatabase)
         {
@@ -45,8 +45,8 @@ public static class DevelopmentData
         }
 
         // IgnoreQueryFilters so an inactive-only table still counts as already seeded.
-        var hasProducts = await db.Products.IgnoreQueryFilters().AnyAsync(cancellationToken);
-        var hasVenues = await db.Venues.AnyAsync(cancellationToken);
+        bool hasProducts = await db.Products.IgnoreQueryFilters().AnyAsync(cancellationToken);
+        bool hasVenues = await db.Venues.AnyAsync(cancellationToken);
 
         // Seed venues first (events need them).
         if (!hasVenues)
@@ -57,17 +57,17 @@ public static class DevelopmentData
         // Test accounts for signing in: an officer, a member and a guest (CAR-66), and the
         // advisor (CAR-67). Their shared password comes from settings (user secrets or .env), never from the code.
         // The advisor is checked on its own, so a database seeded before CAR-67 still gets one.
-        var hasCustomers = await db.Customers.AnyAsync(cancellationToken);
-        var hasAdvisor = await db.Users.AnyAsync(user => user.NormalizedEmail == SampleAdvisorEmail.ToUpperInvariant(), cancellationToken);
+        bool hasCustomers = await db.Customers.AnyAsync(cancellationToken);
+        bool hasAdvisor = await db.Users.AnyAsync(user => user.NormalizedEmail == SampleAdvisorEmail.ToUpperInvariant(), cancellationToken);
 
         if (!hasCustomers || !hasAdvisor)
         {
-            var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
-            var sampleAccountSecret = configuration[SampleAccountsSettingKey];
+            IConfiguration configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+            string? sampleAccountSecret = configuration[SampleAccountsSettingKey];
 
             if (string.IsNullOrWhiteSpace(sampleAccountSecret))
             {
-                var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>()
+                ILogger logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>()
                     .CreateLogger(typeof(DevelopmentData));
                 logger.LogWarning(
                     "Sample logins were not created because {Setting} is not set. " +
@@ -185,25 +185,25 @@ public static class DevelopmentData
     {
         // Mock venues with full addresses, so Edit and Restore work on them. The last one starts
         // out removed, so "Restore venue" can be tried right away.
-        var commons = new Venue
+        Venue commons = new Venue
         {
             Name = "Cougar Commons",
             Capacity = 120,
             Address = new VenueAddress { AddressLine1 = "1001 Centerpoint Dr", AddressLine2 = "Room 101", City = "Stevens Point", State = "WI", ZipCode = "54481" },
         };
-        var lab = new Venue
+        Venue lab = new Venue
         {
             Name = "Cyber Lab",
             Capacity = 40,
             Address = new VenueAddress { AddressLine1 = "1001 Centerpoint Dr", AddressLine2 = "Room 214", City = "Stevens Point", State = "WI", ZipCode = "54481" },
         };
-        var library = new Venue
+        Venue library = new Venue
         {
             Name = "Riverside Library Meeting Room",
             Capacity = 60,
             Address = new VenueAddress { AddressLine1 = "500 River Rd", City = "Wausau", State = "WI", ZipCode = "54403-1234" },
         };
-        var oldGym = new Venue
+        Venue oldGym = new Venue
         {
             Name = "Old Gym",
             Capacity = 200,
@@ -215,33 +215,33 @@ public static class DevelopmentData
         await db.SaveChangesAsync(cancellationToken);
 
         // Upcoming events start a week from now at 5 PM club time (23:00 UTC) and last 2 hours.
-        var firstStartUtc = DateTime.SpecifyKind(DateTime.UtcNow.Date.AddDays(7).AddHours(23), DateTimeKind.Utc);
+        DateTime firstStartUtc = DateTime.SpecifyKind(DateTime.UtcNow.Date.AddDays(7).AddHours(23), DateTimeKind.Utc);
 
-        var ctfNight = NewEvent(commons, "Capture the Flag Night",
+        Event ctfNight = NewEvent(commons, "Capture the Flag Night",
             "Team up and solve security puzzles for prizes. Beginners welcome, bring a laptop.",
             firstStartUtc, capacity: 50);
 
-        var linuxWorkshop = NewEvent(lab, "Intro to Linux Workshop",
+        Event linuxWorkshop = NewEvent(lab, "Intro to Linux Workshop",
             "Hands-on basics: the terminal, files, users and permissions.",
             firstStartUtc.AddDays(7), capacity: 30);
 
         // Members only, with tickets already sold (so a lower capacity can be tried on Edit).
-        var hackathon = NewEvent(lab, "Members-only Hackathon",
+        Event hackathon = NewEvent(lab, "Members-only Hackathon",
             "An evening of building and breaking things together. Members only.",
             firstStartUtc.AddDays(14), capacity: 30, membersOnly: true);
         hackathon.TicketsSold = 12;
 
-        var resumeNight = NewEvent(library, "Resume and LinkedIn Night",
+        Event resumeNight = NewEvent(library, "Resume and LinkedIn Night",
             "Get your resume reviewed and your LinkedIn profile ready for job season.",
             firstStartUtc.AddDays(21), capacity: 40);
 
         // Already over: hidden from /Events and its page, but officers still see it.
-        var pastMeetup = NewEvent(commons, "Fall Kickoff Meetup",
+        Event pastMeetup = NewEvent(commons, "Fall Kickoff Meetup",
             "The first meetup of the semester.",
             firstStartUtc.AddDays(-30), capacity: 80);
 
         // Removed: only on the officer list, so "Restore event" can be tried right away.
-        var cancelledTalk = NewEvent(library, "Guest Speaker: Careers in Security",
+        Event cancelledTalk = NewEvent(library, "Guest Speaker: Careers in Security",
             "Rescheduled, details coming soon.",
             firstStartUtc.AddDays(28), capacity: 60);
         cancelledTalk.IsActive = false;
@@ -305,11 +305,11 @@ public static class DevelopmentData
         string sampleAccountSecret,
         CancellationToken cancellationToken)
     {
-        var today = new ClubClock().Today;
+        DateOnly today = new ClubClock().Today;
 
-        var officerCustomer = new Customer { FirstName = "Officer", LastName = "Sample" };
-        var memberCustomer = new Customer { FirstName = "Member", LastName = "Sample" };
-        var guestCustomer = new Customer { FirstName = "Guest", LastName = "Sample" };
+        Customer officerCustomer = new Customer { FirstName = "Officer", LastName = "Sample" };
+        Customer memberCustomer = new Customer { FirstName = "Member", LastName = "Sample" };
+        Customer guestCustomer = new Customer { FirstName = "Guest", LastName = "Sample" };
 
         db.Customers.AddRange(officerCustomer, memberCustomer, guestCustomer);
 
@@ -361,7 +361,7 @@ public static class DevelopmentData
     /// </summary>
     private static async Task SeedAdvisorAsync(AppDbContext db, string sampleAccountSecret)
     {
-        var advisorRole = await db.Roles.SingleOrDefaultAsync(role => role.NormalizedName == ClubRoles.Advisor.ToUpperInvariant());
+        IdentityRole? advisorRole = await db.Roles.SingleOrDefaultAsync(role => role.NormalizedName == ClubRoles.Advisor.ToUpperInvariant());
         if (advisorRole is null)
         {
             advisorRole = new IdentityRole(ClubRoles.Advisor) { NormalizedName = ClubRoles.Advisor.ToUpperInvariant() };
@@ -369,11 +369,11 @@ public static class DevelopmentData
         }
 
         // Every login needs a customer, so save the advisor's first to get its CustomerId.
-        var advisorCustomer = new Customer { FirstName = "Advisor", LastName = "Sample" };
+        Customer advisorCustomer = new Customer { FirstName = "Advisor", LastName = "Sample" };
         db.Customers.Add(advisorCustomer);
         await db.SaveChangesAsync();
 
-        var advisor = CreateSampleLogin(SampleAdvisorEmail, advisorCustomer, sampleAccountSecret);
+        AppUser advisor = CreateSampleLogin(SampleAdvisorEmail, advisorCustomer, sampleAccountSecret);
         db.Users.Add(advisor);
         db.UserRoles.Add(new IdentityUserRole<string> { UserId = advisor.Id, RoleId = advisorRole.Id });
         await db.SaveChangesAsync();
@@ -385,7 +385,7 @@ public static class DevelopmentData
     /// </summary>
     private static AppUser CreateSampleLogin(string email, Customer customer, string sampleAccountSecret)
     {
-        var user = new AppUser
+        AppUser user = new AppUser
         {
             UserName = email,
             NormalizedUserName = email.ToUpperInvariant(),

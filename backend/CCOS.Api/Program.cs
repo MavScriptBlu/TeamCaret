@@ -10,10 +10,10 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-var builder = WebApplication.CreateBuilder(args);
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 // Tests set this flag so Program.cs doesn't register its own DbContext (tests bring their own).
-var isTestMode = builder.Configuration.GetValue<bool>("Testing");
+bool isTestMode = builder.Configuration.GetValue<bool>("Testing");
 
 // ---- Services (things the app can use) ----
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -39,8 +39,8 @@ builder.Services.AddControllers();
 // but PostgreSQL is the only supported database for tests and production.
 // See backend/README.md "No database? No problem" for details.
 // ─────────────────────────────────────────────────────────────────────────────
-var connectionString = builder.Configuration.GetConnectionString("CCOS");
-var useLocalDatabase = string.IsNullOrWhiteSpace(connectionString);
+string? connectionString = builder.Configuration.GetConnectionString("CCOS");
+bool useLocalDatabase = string.IsNullOrWhiteSpace(connectionString);
 
 if (!isTestMode && useLocalDatabase && !builder.Environment.IsDevelopment())
 {
@@ -58,7 +58,7 @@ if (!isTestMode)
         // This file is gitignored and auto-created with seed data on first run.
         if (useLocalDatabase)
         {
-            var databasePath = Path.Combine(builder.Environment.ContentRootPath, "ccos-dev.db");
+            string databasePath = Path.Combine(builder.Environment.ContentRootPath, "ccos-dev.db");
             options.UseSqlite($"Data Source={databasePath}");
         }
         else
@@ -144,7 +144,7 @@ builder.Services.AddAuthorizationBuilder()
         .RequireAuthenticatedUser()
         .AddRequirements(new MembershipRequirement(officerRequired: true)));
 
-var app = builder.Build();
+WebApplication app = builder.Build();
 
 // ---- Startup work ----
 // Development: create the tables if needed and add sample products (SQLite or PostgreSQL).
@@ -175,8 +175,8 @@ if (!app.Environment.IsDevelopment() && !isTestMode && seedSampleData)
 }
 else if (!app.Environment.IsDevelopment() && !isTestMode && app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 {
-    using var scope = app.Services.CreateScope();
-    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    using IServiceScope scope = app.Services.CreateScope();
+    AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.MigrateAsync(app.Lifetime.ApplicationStopping);
 }
 
@@ -199,7 +199,7 @@ app.MapHealthChecks("/health");
 // Identity's built-in endpoints under /api/auth: login, refresh, forgot and reset password, and so on.
 // Its /register is turned off because it would create a login without a Customer (every login needs one);
 // accounts are created through POST /api/account/register instead (AccountController).
-var identityApi = app.MapGroup("/api/auth");
+RouteGroupBuilder identityApi = app.MapGroup("/api/auth");
 identityApi.AddEndpointFilter(async (context, next) =>
 {
     if (context.HttpContext.Request.Path.Value?.EndsWith("/register", StringComparison.OrdinalIgnoreCase) == true)
