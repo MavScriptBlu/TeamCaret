@@ -21,6 +21,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<Product> Products => Set<Product>();
     public DbSet<TicketType> TicketTypes => Set<TicketType>();
 
+    // Officer-uploaded product photos (CAR-111), one per product, kept apart from Products.
+    public DbSet<ProductImage> ProductImages => Set<ProductImage>();
+
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderLine> OrderLines => Set<OrderLine>();
 
@@ -86,6 +89,24 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             // HasSentinel(true) makes EF send IsActive = true instead of letting the database default decide.
             entity.Property(product => product.IsActive).HasDefaultValue(true).HasSentinel(true);
             entity.HasQueryFilter(product => product.IsActive);
+        });
+
+        // ---- Product photos (CAR-111) ----
+        // One uploaded photo per product. The product id is the key, so a second upload
+        // replaces the first instead of piling up rows.
+        modelBuilder.Entity<ProductImage>(entity =>
+        {
+            entity.ToTable("ProductImages");
+            entity.HasKey(image => image.ProductId);
+            entity.Property(image => image.Content).IsRequired();
+            entity.Property(image => image.ContentType).HasMaxLength(50).IsRequired();
+            entity.Property(image => image.UpdatedAtUtc)
+                .HasColumnType(timestampColumnType)
+                .HasConversion<UtcDateTimeConverter>();
+
+            entity.HasOne<Product>()
+                .WithOne()
+                .HasForeignKey<ProductImage>(image => image.ProductId);
         });
 
         // ---- Ticket types ----
