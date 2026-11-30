@@ -2,6 +2,10 @@
 
 Database and design decisions, newest first.
 
+## 2026-11-30 · CAR-106 Too many in the Qty box lowers to the max
+
+- The Qty boxes on the product page, the event page and the Cart have no HTML `max` anymore. With one, typing more than what's left made the browser block the form with its own pop-up, so the cart's lowering message (CAR-92, CAR-103) never showed. Now the server lowers the quantity to what's left (or 100) and says why, for example "Only 12 left, so your cart has 12." `min` stays, and the server still checks every quantity.
+
 ## 2026-11-29 · Merch photos
 
 - The store finally has real Cyber Cougars merch photos instead of the gray placeholder icon: hoodie, logo close up, stickers, notebook, tumbler and hat. They show on the product cards (Merch and Search), the product page and the officer product list.
