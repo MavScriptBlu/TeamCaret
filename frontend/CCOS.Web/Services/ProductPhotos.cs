@@ -68,22 +68,22 @@ public static class ProductPhotos
         // Split on anything that isn't a letter, so "T-Shirt" turns into "t" and "shirt".
         HashSet<string> nameWords = SplitIntoWords(productName);
 
-        foreach (PhotoRule rule in Rules)
-        {
-            if (rule.Words.Any(word => nameWords.Contains(word)))
-            {
-                return rule.Photos;
-            }
-        }
+        // First rule with a matching word wins. No match means no photos.
+        PhotoRule? matchingRule = Array.Find(Rules, rule => Array.Exists(rule.Words, word => nameWords.Contains(word)));
 
-        return [];
+        return matchingRule?.Photos ?? [];
     }
 
     /// <summary>
     /// The main photo for a product card, or null when the product has none.
     /// </summary>
     /// <param name="productName">The product name, like "Club Hoodie".</param>
-    public static ProductPhoto? MainFor(string? productName) => ForProduct(productName).FirstOrDefault();
+    public static ProductPhoto? MainFor(string? productName)
+    {
+        IReadOnlyList<ProductPhoto> photos = ForProduct(productName);
+
+        return photos.Count > 0 ? photos[0] : null;
+    }
 
     /// <summary>One line of the lookup: if the name has any of these words, use these photos.</summary>
     /// <param name="Words">Lowercase words to look for in the product name.</param>
