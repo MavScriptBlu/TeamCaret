@@ -7,12 +7,12 @@
 *@
 @if (!Model.IsEmpty)
 {
-    <span class="price-tag @(Model.Large ? "price-tag--large" : null)">
+    <span class="price-tag @(Model.Large ? "price-tag-large" : null)">
         @if (Model.Member is not null)
         {
             <span class="price-tag-member">
                 <span class="price-tag-label">Member price</span>
-                <span class="price-tag-amount price-tag-amount--member">@Model.Member</span>
+                <span class="price-tag-amount price-tag-amount-member">@Model.Member</span>
             </span>
             @if (Model.Regular is not null)
             {

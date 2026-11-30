@@ -518,7 +518,7 @@ footer.site {
     line-height: 1.2;
 }
 
-.price-tag-amount--member {
+.price-tag-amount-member {
     color: var(--brand-text);
     font-size: 22px;
     font-weight: 800;
@@ -531,20 +531,20 @@ footer.site {
     font-weight: 400;
 }
 
-.price-tag--large .price-tag-amount {
+.price-tag-large .price-tag-amount {
     font-size: 1.5rem;
 }
 
-.price-tag--large .price-tag-amount--member {
+.price-tag-large .price-tag-amount-member {
     font-size: 2rem;
 }
 
-.price-tag--large .price-tag-label {
+.price-tag-large .price-tag-label {
     font-size: 13px;
 }
 
-.price-tag--large .price-tag-regular,
-.price-tag--large .price-tag-caption {
+.price-tag-large .price-tag-regular,
+.price-tag-large .price-tag-caption {
     font-size: 15px;
 }
 
