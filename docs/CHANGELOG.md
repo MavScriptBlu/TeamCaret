@@ -2,6 +2,13 @@
 
 Database and design decisions, newest first.
 
+## 2026-11-29 · Codacy cleanup for the cart and checkout (Dev to main)
+
+- The Dev to main merge (#231) showed Codacy issues in the CAR-92/CAR-93 cart code that came before the stricter rules. Cleaned up without changing what anyone sees:
+  - `CartMessages`, `CartSession.Key` and `SiteNav.CartHref` are static read-only properties instead of public constants.
+  - `cart.css` and `site.css` use `rgb()` instead of hex colors. The class names are kebab-case: `cart-flash--error` became `cart-flash-error` and `cart-button--quiet` became `cart-button-quiet` (pages updated). Media queries use range notation (`width <= 900px`), and no rule packs several declarations on one line.
+  - The ticket Add to cart handler on the event page is smaller. It uses the same event load as RSVP, and the "why not" checks moved into `WhyNotAdded`.
+
 ## 2026-11-29 · CAR-97 Officer event attendees
 
 - Manage events shows each event's live seat count as "X of Y going" and links to its Who's coming page. Capacity comes from `TicketCapacity`; going counts one registration per seat.

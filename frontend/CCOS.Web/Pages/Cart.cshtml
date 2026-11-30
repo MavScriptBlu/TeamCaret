@@ -20,11 +20,11 @@
     }
     @if (TempData[CartMessages.ErrorKey] is string cartError)
     {
-        <p class="cart-flash cart-flash--error" role="alert">@cartError</p>
+        <p class="cart-flash cart-flash-error" role="alert">@cartError</p>
     }
     @foreach (var notice in Model.Notices)
     {
-        <p class="cart-flash cart-flash--error" role="status">@notice</p>
+        <p class="cart-flash cart-flash-error" role="status">@notice</p>
     }
 
     @if (Model.LoadFailed)
@@ -42,7 +42,7 @@
             <p>Find something you like in Merch, or grab tickets for an upcoming event.</p>
             <div class="cart-empty-links">
                 <a class="cart-button" asp-page="/Products/Index">Shop merch</a>
-                <a class="cart-button cart-button--quiet" asp-page="/Events/Index">See events</a>
+                <a class="cart-button cart-button-quiet" asp-page="/Events/Index">See events</a>
             </div>
         </section>
     }
@@ -87,7 +87,7 @@
                 <p class="cart-summary-note">Reserve now, pay in person. You'll sign in at checkout if you haven't yet.</p>
                 @* Checkout (CAR-93). Signing in is required there; a visitor goes to Log in and comes back with the same cart. *@
                 <a class="cart-button checkout-start" asp-page="/Checkout">Checkout</a>
-                <a class="cart-button cart-button--quiet" asp-page="/Products/Index">Keep shopping</a>
+                <a class="cart-button cart-button-quiet" asp-page="/Products/Index">Keep shopping</a>
             </aside>
         </div>
     }
