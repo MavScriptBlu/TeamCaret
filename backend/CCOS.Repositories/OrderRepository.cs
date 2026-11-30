@@ -45,7 +45,7 @@ public sealed class OrderRepository(AppDbContext db, TicketBookingRepository tic
         int orderId,
         string nextStatus,
         uint expectedRowVersion,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken)
     {
         await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         Order? order = await db.Orders
@@ -82,16 +82,19 @@ public sealed class OrderRepository(AppDbContext db, TicketBookingRepository tic
         if (nextStatus == OrderStatuses.Canceled)
         {
             int ticketQuantity = await RestoreMerchandiseStockAsync(order.OrderLines, cancellationToken);
-            int canceledTickets = await ticketBookings.CancelOrderRegistrationsInCurrentTransactionAsync(
-                orderId,
-                cancellationToken);
+            int registrationCount = await db.TicketRegistrations
+                .CountAsync(registration => registration.OrderLine.OrderId == orderId, cancellationToken);
 
-            if (ticketQuantity != canceledTickets)
+            if (ticketQuantity != registrationCount)
             {
                 throw new InvalidOperationException(
-                    $"Order {orderId} has {ticketQuantity} ticket items but {canceledTickets} purchased ticket registrations. "
+                    $"Order {orderId} has {ticketQuantity} ticket items but {registrationCount} ticket registrations. "
                     + "Cancellation was rolled back; check the order's ticket records.");
             }
+
+            await ticketBookings.CancelOrderRegistrationsInCurrentTransactionAsync(
+                orderId,
+                cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);

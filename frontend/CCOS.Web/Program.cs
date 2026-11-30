@@ -85,8 +85,8 @@ builder.Services.AddHttpClient<EventsApiClient>(client =>
     client.Timeout = TimeSpan.FromSeconds(10);
 }).AddHttpMessageHandler<ApiBearerTokenHandler>();
 
-// Placing orders goes through CCOS.Api too (checkout, CAR-93). The bearer handler adds the
-// signed-in person's token, so each order belongs to whoever placed it.
+// Checkout (CAR-93) and officer order management both use CCOS.Api. The bearer handler adds the
+// signed-in person's token.
 builder.Services.AddHttpClient<OrdersApiClient>(client =>
 {
     client.BaseAddress = ApiBaseAddress();
@@ -95,13 +95,6 @@ builder.Services.AddHttpClient<OrdersApiClient>(client =>
 
 // Venue data comes from CCOS.Api too (venue form and the event form's venue dropdown).
 builder.Services.AddHttpClient<VenuesApiClient>(client =>
-{
-    client.BaseAddress = ApiBaseAddress();
-    client.Timeout = TimeSpan.FromSeconds(10);
-}).AddHttpMessageHandler<ApiBearerTokenHandler>();
-
-// Officer order history and status actions.
-builder.Services.AddHttpClient<OrdersApiClient>(client =>
 {
     client.BaseAddress = ApiBaseAddress();
     client.Timeout = TimeSpan.FromSeconds(10);

@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using CCOS.Data;
 using CCOS.Data.Entities;
+using CCOS.Repositories;
 using CCOS.Shared;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -15,8 +16,6 @@ namespace CCOS.Api.Tests;
 
 public sealed class OfficerOrdersControllerTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncLifetime
 {
-    private static readonly string TestSecret = $"T{Guid.NewGuid():N}!a1";
-
     public static TheoryData<string> CancelableOrderStatuses => new()
     {
         OrderStatuses.Pending,
@@ -137,6 +136,35 @@ public sealed class OfficerOrdersControllerTests : IClassFixture<WebApplicationF
         Assert.Equal(2, await LoadTicketsSoldAsync());
     }
 
+    [Fact]
+    public async Task Cancel_returns_merchandise_when_free_rsvp_was_already_canceled()
+    {
+        using (IServiceScope scope = _factory.Services.CreateScope())
+        {
+            AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            Order order = await db.Orders.SingleAsync(candidate => candidate.OrderId == _orderId);
+            OrderLine ticketLine = await db.OrderLines.SingleAsync(line =>
+                line.OrderId == _orderId && line.ProductId != _merchandiseId);
+            ticketLine.UnitPrice = 0m;
+            order.TotalAmount = 30m;
+            await db.SaveChangesAsync();
+
+            TicketBookingRepository ticketBookings = scope.ServiceProvider.GetRequiredService<TicketBookingRepository>();
+            Assert.Equal(2, await ticketBookings.CancelOrderRegistrationsAsync(_orderId));
+        }
+
+        Assert.Equal(2, await LoadTicketsSoldAsync());
+        OfficerOrderDto before = await GetOrderAsync(_orderId);
+        using HttpResponseMessage response = await ChangeStatusAsync(
+            _orderId,
+            OrderStatuses.Canceled,
+            before.RowVersion);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(5, await LoadMerchandiseStockAsync());
+        Assert.Equal(2, await LoadTicketsSoldAsync());
+    }
+
     [Theory]
     [MemberData(nameof(IllegalStatusTransitions))]
     public async Task ChangeStatus_rejects_illegal_transition(string initialStatus, string nextStatus)
@@ -238,47 +266,7 @@ public sealed class OfficerOrdersControllerTests : IClassFixture<WebApplicationF
         db.Products.AddRange(merchandise, ticketType);
         await db.SaveChangesAsync();
 
-        OrderLine shirtLine = new()
-        {
-            Order = pending,
-            ProductId = merchandise.ProductId,
-            Quantity = 3,
-            UnitPrice = 10m,
-            ProductNameSnapshot = "Saved shirt",
-        };
-        OrderLine ticketLine = new()
-        {
-            Order = pending,
-            ProductId = ticketType.ProductId,
-            Quantity = 2,
-            UnitPrice = 10m,
-            ProductNameSnapshot = "Saved admission",
-        };
-        OrderLine paidShirtLine = new()
-        {
-            Order = paid,
-            ProductId = merchandise.ProductId,
-            Quantity = 3,
-            UnitPrice = 10m,
-            ProductNameSnapshot = "Saved shirt",
-        };
-        OrderLine paidTicketLine = new()
-        {
-            Order = paid,
-            ProductId = ticketType.ProductId,
-            Quantity = 2,
-            UnitPrice = 10m,
-            ProductNameSnapshot = "Saved admission",
-        };
-        db.OrderLines.AddRange(shirtLine, ticketLine, paidShirtLine, paidTicketLine);
-        await db.SaveChangesAsync();
-
-        db.TicketRegistrations.AddRange(
-            new TicketRegistration { Event = @event, TicketTypeId = ticketType.ProductId, OrderLine = ticketLine, CreatedAtUtc = _orderDateUtc },
-            new TicketRegistration { Event = @event, TicketTypeId = ticketType.ProductId, OrderLine = ticketLine, CreatedAtUtc = _orderDateUtc },
-            new TicketRegistration { Event = @event, TicketTypeId = ticketType.ProductId, OrderLine = paidTicketLine, CreatedAtUtc = _orderDateUtc },
-            new TicketRegistration { Event = @event, TicketTypeId = ticketType.ProductId, OrderLine = paidTicketLine, CreatedAtUtc = _orderDateUtc });
-        await db.SaveChangesAsync();
+        await SeedOrderLinesAsync(db, [pending, paid], merchandise, ticketType, @event);
 
         _orderId = pending.OrderId;
         _paidOrderId = paid.OrderId;
@@ -286,21 +274,65 @@ public sealed class OfficerOrdersControllerTests : IClassFixture<WebApplicationF
         _eventId = @event.EventId;
     }
 
+    private static async Task SeedOrderLinesAsync(
+        AppDbContext db,
+        IReadOnlyList<Order> orders,
+        Product merchandise,
+        TicketType ticketType,
+        Event @event)
+    {
+        List<OrderLine> ticketLines = [];
+        foreach (Order order in orders)
+        {
+            db.OrderLines.Add(new OrderLine
+            {
+                Order = order,
+                ProductId = merchandise.ProductId,
+                Quantity = 3,
+                UnitPrice = 10m,
+                ProductNameSnapshot = "Saved shirt",
+            });
+
+            OrderLine ticketLine = new()
+            {
+                Order = order,
+                ProductId = ticketType.ProductId,
+                Quantity = 2,
+                UnitPrice = 10m,
+                ProductNameSnapshot = "Saved admission",
+            };
+            db.OrderLines.Add(ticketLine);
+            ticketLines.Add(ticketLine);
+        }
+
+        await db.SaveChangesAsync();
+
+        foreach (OrderLine ticketLine in ticketLines)
+        {
+            db.TicketRegistrations.AddRange(
+                new TicketRegistration
+                {
+                    Event = @event,
+                    TicketTypeId = ticketType.ProductId,
+                    OrderLine = ticketLine,
+                    CreatedAtUtc = ticketLine.Order.OrderDate,
+                },
+                new TicketRegistration
+                {
+                    Event = @event,
+                    TicketTypeId = ticketType.ProductId,
+                    OrderLine = ticketLine,
+                    CreatedAtUtc = ticketLine.Order.OrderDate,
+                });
+        }
+
+        await db.SaveChangesAsync();
+    }
+
     private async Task<HttpClient> CreateSignedInMemberAsync()
     {
         HttpClient client = _factory.CreateClient();
-        string email = $"member-{Guid.NewGuid():N}@ccos.test";
-        using HttpResponseMessage register = await client.PostAsJsonAsync(
-            "/api/account/register",
-            new RegisterAccountRequest("Test", "Member", email, TestSecret));
-        register.EnsureSuccessStatusCode();
-        using HttpResponseMessage login = await client.PostAsJsonAsync(
-            "/api/auth/login",
-            new { email, password = TestSecret });
-        login.EnsureSuccessStatusCode();
-        JsonElement body = await login.Content.ReadFromJsonAsync<JsonElement>();
-        client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", body.GetProperty("accessToken").GetString());
+        await TestAccounts.SignInAsMemberAsync(client);
         return client;
     }
 
