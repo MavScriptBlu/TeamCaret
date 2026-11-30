@@ -2,6 +2,15 @@
 
 Database and design decisions, newest first.
 
+## 2026-11-29 · Merch photos
+
+- The store finally has real Cyber Cougars merch photos instead of the gray placeholder icon: hoodie, logo close up, stickers, notebook, tumbler and hat. They show on the product cards (Merch and Search), the product page and the officer product list.
+- The lineup photo (all the merch on one desk) is the banner across the top of `/Products`. It's the "real photo" the CAR-75 note said the first wireframe's banner was waiting on, and it's kept short so the products still show without much scrolling.
+- Decision: no database change. Products don't have an image field yet, so `Services/ProductPhotos.cs` matches whole words in the product name ("hoodie", "hat", "sticker" and so on) to a photo. A product an officer adds later, like "Test Cap", still gets a photo. No match keeps the placeholder. See `docs/frontend/README.md` (Merch photos) for the full word list.
+- The hoodie page shows the logo close up as a second photo. Products with one photo skip the empty thumbnail row; products with no photo keep the old placeholder boxes.
+- Photos were shrunk from about 5.6 MB total to about 670 KB (JPEG, 800-1600px wide) and live in `wwwroot/Images/Merch/`.
+- Sample data: added Club Notebook, Club Tumbler and Club Hat (all Swag) after Old Mug, so IDs 1-5 don't move. Their prices are sample numbers. Seeding only runs on an empty database, so run `task reset` to see them locally. The QA checklist (CAR-15) now lists 8 sample products.
+- Tests: `ProductPhotosTests` checks every sample product gets its photo, "Sweatshirt" gets the hoodie and not the shirt, case doesn't matter, "Chatbot" doesn't count as a hat, unmatched names get nothing, and every photo file is really in `wwwroot`.
 ## 2026-11-29 · Codacy cleanup for the cart and checkout (Dev to main)
 
 - The Dev to main merge (#231) showed Codacy issues in the CAR-92/CAR-93 cart code that came before the stricter rules. Cleaned up without changing what anyone sees:

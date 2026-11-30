@@ -18,7 +18,7 @@ public static class DevelopmentData
     /// Makes sure the database has its tables, then adds sample products the first time.
     /// SQLite builds its tables directly. PostgreSQL applies the EF Core migrations.
     /// The samples cover regular and member pricing, out of stock and an inactive product
-    /// (see docs/Product_Migration_Scope.md).
+    /// (see docs/Product_Migration_Scope.md), plus the notebook, tumbler and hat that have merch photos.
     /// </summary>
     /// <param name="services">Where the database and settings come from.</param>
     /// <param name="useLocalDatabase">True for the SQLite file, false for PostgreSQL.</param>
@@ -139,6 +139,36 @@ public static class DevelopmentData
                 MemberPrice = 8.00m,
                 StockQuantity = 5,
                 IsActive = false,
+            },
+            // ---------- Merch with real photos ----------
+            // These go after Old Mug so the IDs 1-5 the QA checklist uses don't move.
+            // The website matches their photos by name (frontend Services/ProductPhotos.cs).
+            new Product
+            {
+                Category = "Swag",
+                Name = "Club Notebook",
+                Description = "Hardcover notebook with the Cyber Cougars logo pressed into the cover.",
+                Price = 12.00m,
+                MemberPrice = 10.00m,
+                StockQuantity = 20,
+            },
+            new Product
+            {
+                Category = "Swag",
+                Name = "Club Tumbler",
+                Description = "Steel tumbler with the Cyber Cougars logo.",
+                Price = 20.00m,
+                MemberPrice = 16.00m,
+                StockQuantity = 15,
+            },
+            new Product
+            {
+                Category = "Swag",
+                Name = "Club Hat",
+                Description = "Black and maroon trucker hat with the Cyber Cougars patch.",
+                Price = 18.00m,
+                MemberPrice = 15.00m,
+                StockQuantity = 25,
             });
 
         await db.SaveChangesAsync(cancellationToken);
