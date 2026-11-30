@@ -10,7 +10,8 @@ namespace CCOS.Api;
 /// <summary>
 /// Development sample data for both local databases:
 /// a SQLite file when no ConnectionStrings:CCOS is set, or PostgreSQL in Docker when it is.
-/// Only runs in Development, so sample products never reach a real database.
+/// Runs in Development, and on a hosted site only when Database:SeedSampleData is turned on
+/// (the Azure demo site), so sample products don't land in a real database by accident.
 /// </summary>
 public static class DevelopmentData
 {

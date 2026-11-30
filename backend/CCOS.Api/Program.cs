@@ -157,8 +157,23 @@ if (app.Environment.IsDevelopment() && !isTestMode)
 // Outside Development nothing creates or updates the tables on its own. Run the migrations from a
 // computer that can reach the database, or set Database:MigrateOnStartup to true (environment
 // variable Database__MigrateOnStartup) so the API applies them each time it starts.
-// No sample data or sample logins are added outside Development. See docs/DEPLOYMENT.md (CAR-84).
-if (!app.Environment.IsDevelopment() && !isTestMode && app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+// No sample data or sample logins are added outside Development, unless the switch below is on.
+// See docs/DEPLOYMENT.md (CAR-84).
+// Environment variable: Database__SeedSampleData.
+const string SampleDataSettingKey = "Database:SeedSampleData";
+bool seedSampleData = app.Configuration.GetValue<bool>(SampleDataSettingKey);
+
+if (!app.Environment.IsDevelopment() && !isTestMode && seedSampleData)
+{
+    // The hosted demo site (Azure) starts with an empty database, so the store has nothing in it
+    // and nobody can sign in. Database:SeedSampleData = true (environment variable
+    // Database__SeedSampleData) adds the same sample products, venues, events and logins we get
+    // locally. It also applies the migrations first, and it only adds what's missing, so it's safe
+    // to leave on. The logins only show up when SampleAccounts:Password is set too.
+    // Heads up: those sample logins work on the public site, so take them out before a real launch.
+    await DevelopmentData.EnsureCreatedAndSeededAsync(app.Services, useLocalDatabase: false, app.Lifetime.ApplicationStopping);
+}
+else if (!app.Environment.IsDevelopment() && !isTestMode && app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
