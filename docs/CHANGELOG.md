@@ -2,6 +2,12 @@
 
 Database and design decisions, newest first.
 
+## 2026-11-30 · CAR-107 Checkout never orders a quantity the buyer didn't see
+
+- Found in the Sprint 6 walkthrough: when an officer lowered stock while a buyer was checking out with the max, the order could go through at the lower quantity without the buyer noticing.
+- Place order now sends back the quantities the checkout page showed (`Seen`). If the cart doesn't match them anymore (lowered in another tab, or when the cart was checked again), nothing is ordered and the page shows the cart again with "Your cart changed since you last looked". The check before ordering that lowers the cart and stops still runs too.
+- A line that was lowered is marked on the checkout page itself ("Changed from 12 to 5: that's all that's left."), not only in the note at the top (`CartLine.LoweredFrom`).
+- Tests: a lowered line is marked, and Place order with quantities the page didn't show is shown again instead of ordered.
 ## 2026-11-30 · CAR-106 Too many in the Qty box lowers to the max
 
 - The Qty boxes on the product page, the event page and the Cart have no HTML `max` anymore. With one, typing more than what's left made the browser block the form with its own pop-up, so the cart's lowering message (CAR-92, CAR-103) never showed. Now the server lowers the quantity to what's left (or 100) and says why, for example "Only 12 left, so your cart has 12." `min` stays, and the server still checks every quantity.

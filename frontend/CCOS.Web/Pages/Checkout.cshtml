@@ -40,7 +40,7 @@
                 <ul class="checkout-lines">
                     @foreach (var line in Model.Lines)
                     {
-                        var isProblem = line.Key == Model.ProblemKey;
+                        var isProblem = line.Key == Model.ProblemKey || line.LoweredFrom is not null;
                         <li class="checkout-line @(isProblem ? "checkout-line-problem" : null)" aria-invalid="@(isProblem ? "true" : null)">
                             <div class="cart-line-info">
                                 <a class="cart-line-name" href="@line.Href">@line.Name</a>
@@ -48,6 +48,11 @@
                                 <partial name="_PriceTag" model="line.PriceTag" />
                             </div>
                             <p class="checkout-line-qty">Qty @line.Quantity</p>
+                            @if (line.LoweredFrom is int askedFor)
+                            {
+                                @* CAR-107: say right on the line that it was lowered, not only at the top. *@
+                                <p class="checkout-line-lowered">Changed from @askedFor to @line.Quantity: that's all that's left.</p>
+                            }
                             <p class="cart-line-total">
                                 <span class="cart-line-total-label">Total</span>
                                 <span>@line.LineTotalText</span>
@@ -63,6 +68,11 @@
                 <p class="checkout-pay-note"><strong>Reserve now, pay in person.</strong> Your items are held for you, and you pay when you pick them up.</p>
                 @* data-place-order: checkout-place-order.js turns the button off after the first click, so a double click can't order twice. *@
                 <form method="post" data-place-order>
+                    @* CAR-107: the quantities shown here go back with the order, so a cart that changed since is shown again instead of ordered. *@
+                    @foreach (var line in Model.Lines)
+                    {
+                        <input type="hidden" name="Seen[@line.Key]" value="@line.Quantity" />
+                    }
                     <button type="submit" class="cart-button checkout-place">Place order</button>
                 </form>
                 <a class="cart-button cart-button-quiet" asp-page="/Cart">Edit cart</a>
