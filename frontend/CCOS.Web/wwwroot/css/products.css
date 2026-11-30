@@ -916,6 +916,10 @@ a.product-card:hover {
     overflow-wrap: anywhere;
 }
 
+    .order-card .venue-fact strong {
+        white-space: nowrap;
+    }
+
     .venue-fact svg {
         flex: none;
         width: 16px;
