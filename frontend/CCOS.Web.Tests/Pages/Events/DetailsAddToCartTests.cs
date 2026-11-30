@@ -51,6 +51,31 @@ public class DetailsAddToCartTests
     }
 
     [Fact]
+    public async Task Tickets_already_sold_count_against_the_seats()
+    {
+        // CAR-102: 10 seats with 7 sold leaves 3, so asking for 5 puts 3 in the cart.
+        HttpContext http = CartTestContext.Attach(_model);
+        RespondWith(CartModelTests.GameNight(capacity: 10, General) with { TicketsSold = 7 });
+
+        await _model.OnPostAddToCartAsync(5, 12, 5, CancellationToken.None);
+
+        Assert.Equal(3, http.GetCart().QuantityOf(CartItemKind.Ticket, 12));
+    }
+
+    [Fact]
+    public async Task A_sold_out_event_cannot_go_in_the_cart()
+    {
+        // CAR-102: every seat sold means "Sold out." and nothing in the cart.
+        HttpContext http = CartTestContext.Attach(_model);
+        RespondWith(CartModelTests.GameNight(capacity: 10, General) with { TicketsSold = 10 });
+
+        await _model.OnPostAddToCartAsync(5, 12, 1, CancellationToken.None);
+
+        Assert.True(http.GetCart().IsEmpty);
+        Assert.Equal("Sold out.", _model.TempData[CartMessages.ErrorKey]);
+    }
+
+    [Fact]
     public async Task Members_only_tickets_need_a_current_member()
     {
         HttpContext http = CartTestContext.Attach(_model);

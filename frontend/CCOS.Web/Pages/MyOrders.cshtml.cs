@@ -71,7 +71,8 @@ public class MyOrdersModel(MyOrdersApiClient ordersApi, EventsApiClient eventsAp
         _ => "other",
     };
 
-    // The event cards for every upcoming event with tickets in an order that isn't canceled.
+    // The event cards for every upcoming event with tickets still good: not in a canceled order,
+    // and not canceled on their own (a free RSVP canceled from an order that also has merch).
     private async Task<IReadOnlyList<UpcomingEvent>> LoadUpcomingAsync(IReadOnlyList<OrderDto> orders, CancellationToken cancellationToken)
     {
         var ticketsByEvent = orders
@@ -79,7 +80,9 @@ public class MyOrdersModel(MyOrdersApiClient ordersApi, EventsApiClient eventsAp
             .SelectMany(order => order.Lines)
             .Where(line => line.EventId is not null)
             .GroupBy(line => line.EventId!.Value)
-            .ToDictionary(group => group.Key, group => group.Sum(line => line.Quantity));
+            .Select(group => (EventId: group.Key, Tickets: group.Sum(line => line.Quantity - line.CanceledTickets)))
+            .Where(item => item.Tickets > 0)
+            .ToDictionary(item => item.EventId, item => item.Tickets);
 
         var upcoming = new List<UpcomingEvent>();
         foreach (var (eventId, tickets) in ticketsByEvent)

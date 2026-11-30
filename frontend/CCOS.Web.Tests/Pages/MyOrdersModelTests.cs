@@ -64,6 +64,21 @@ public class MyOrdersModelTests
     }
 
     [Fact]
+    public async Task A_canceled_RSVP_in_an_order_with_merch_is_left_out_of_upcoming()
+    {
+        CartTestContext.Attach(_model);
+        RespondWithOrders(new OrderDto(4, DateTime.UtcNow, "Pending", 35m,
+            [new OrderLineDto(12, "General", 5, 1, 0m, 0m) { CanceledTickets = 1 }, new OrderLineDto(1, "Club Hoodie", null, 1, 35m, 35m)]));
+        _mockHttp.When(HttpMethod.Get, "http://localhost/api/events/5").Respond(HttpStatusCode.InternalServerError);
+
+        await _model.OnGetAsync(CancellationToken.None);
+
+        Assert.False(_model.LoadFailed);
+        Assert.Single(_model.Orders);
+        Assert.Empty(_model.UpcomingEvents);
+    }
+
+    [Fact]
     public async Task An_event_that_is_over_or_removed_is_left_out_of_upcoming()
     {
         CartTestContext.Attach(_model);

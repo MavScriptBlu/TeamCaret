@@ -125,6 +125,28 @@ public sealed class MyOrdersApiTests : IClassFixture<WebApplicationFactory<Progr
     }
 
     [Fact]
+    public async Task Ticket_lines_count_their_canceled_tickets()
+    {
+        HttpClient me = await SignedInClientAsync();
+        OrderDto placed = await PlaceAsync(me, (_shirtId, 1), (_workshopTicketId, 2));
+
+        using (IServiceScope scope = _factory.Services.CreateScope())
+        {
+            AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            TicketRegistration oneTicket = await db.TicketRegistrations
+                .FirstAsync(registration => registration.OrderLine.OrderId == placed.OrderId);
+            oneTicket.Status = RegistrationStatus.Canceled;
+            await db.SaveChangesAsync();
+        }
+
+        List<OrderDto>? mine = await me.GetFromJsonAsync<List<OrderDto>>("/api/orders/mine");
+
+        OrderDto order = Assert.Single(mine!);
+        Assert.Equal(1, order.Lines.Single(line => line.ProductId == _workshopTicketId).CanceledTickets);
+        Assert.Equal(0, order.Lines.Single(line => line.ProductId == _shirtId).CanceledTickets);
+    }
+
+    [Fact]
     public async Task Someone_who_has_not_ordered_gets_an_empty_list()
     {
         HttpClient me = await SignedInClientAsync();

@@ -193,7 +193,10 @@ public class OrdersController(
                 EventIdFor(line),
                 line.Quantity,
                 line.UnitPrice,
-                line.UnitPrice * line.Quantity))
+                line.UnitPrice * line.Quantity)
+            {
+                CanceledTickets = line.TicketRegistrations.Count(registration => registration.Status == RegistrationStatus.Canceled),
+            })
             .ToList());
 
     /// <summary>Turns the saved order into the shape sent to officers. The lines are in order.</summary>

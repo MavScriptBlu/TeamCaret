@@ -12,6 +12,21 @@ Database and design decisions, newest first.
 - Migration `AddOrderManagementLifecycle` maps legacy `Fulfilled` orders to `Picked up` and updates the allowed-status constraint. Its rollback refuses to proceed while Paid orders exist rather than silently losing that status.
 - Tests: Officer API tests cover order snapshots/filtering, status transitions, cancellation inventory restoration, invalid transitions, unknown IDs and 401/403 access. Web tests cover page-model filtering, status posts, conflicts and API failures. Full suites passed: API 156/156; Web 215/215. PostgreSQL order-status concurrency has not yet been directly tested with competing requests.
 
+## 2026-11-27 · CAR-94 RSVP
+
+- The RSVP button on the event page works. Signing in is required ("Log in to RSVP" goes to Log in and back).
+- **Free events** (every ticket on sale costs this visitor $0): RSVP reserves one ticket right away and the page says "You're going" with the ticket count.
+- Decision (from Seng's review): one button per event. Free events show only **RSVP**, and paid events show only **Add to cart** (CAR-92), so the page never offers two ways to get the same ticket. An event with a free and a paid ticket type counts as paid. Anyone holding a ticket, free or paid, sees "You're going".
+- **Members only**: non-members see a disabled RSVP button and why. **Sold out**: the button says "Sold out" and can't be clicked. Once the event starts, the RSVP area is hidden.
+- **Cancel RSVP** gives the seat back: the free tickets are marked Canceled, `Events.TicketsSold` goes down in the same transaction, and an order that was only the RSVP is marked Canceled (so My orders, CAR-95, shows it canceled).
+- Decision: an RSVP is a normal order of one free ticket (`RsvpRepository` calls `OrderRepository.PlaceOrderAsync`), so seats, members-only events and start times are checked exactly like checkout. Someone already going isn't booked twice. Paid tickets aren't RSVPs, so Cancel RSVP leaves them alone (officers handle those, CAR-96).
+- New endpoints: `GET`, `POST` and `DELETE /api/events/{id}/rsvp` (status, RSVP, cancel). They skip the anti-forgery check on purpose, like `POST /api/orders`: the API only takes bearer tokens (CAR-83).
+- `EventDto` gets `TicketsSold` (last and optional, so older callers keep working), so the event page can say "Sold out".
+- CAR-102 (bug from Blu's review): the cart now counts sold seats. `EventInfo.SeatsLeft` (capacity less `TicketsSold`) is used by Add to cart, the Qty box, `CartLoader` and the RSVP button, so a sold out event says "Sold out." and can't go in the cart, and a ticket line over the seats left is lowered with a note. The order API still checks again when the order is placed.
+- From Seng's review: RSVPs and cancels sent at the same moment (a double click or two tabs) are safe. `RsvpAsync` runs the "already going?" check and the order in one transaction that first locks the customer's row (an update that changes nothing), so a second RSVP waits and then gets "already going". `OrderRepository.PlaceOrderAsync` now uses the caller's transaction when there is one. `CancelAsync` flips the tickets from Purchased to Canceled first and gives back only as many seats as it actually changed, so a second cancel gives back nothing. The RSVP and Cancel RSVP buttons also turn off after the first click (`submit-once.js`). New `RsvpPostgresTests` send 10 RSVPs and 10 cancels at once against real PostgreSQL.
+- From Blu's CAR-95 review: a canceled free RSVP that was in the same order as merch no longer shows under Upcoming on My orders. `OrderLineDto.CanceledTickets` says how many of a line's tickets were canceled, and My orders only counts the ones still good.
+- Tests: `RsvpApiTests` (RSVP holds a seat, no double booking, sold out, members only, paid refused, cancel gives the seat back and cancels the order, nothing to cancel, 401) and `RsvpTests` on the website (what the button shows, free RSVP, a paid event says to use Add to cart, free and paid ticket types count as paid, refused, signed out, cancel, API down).
+
 ## 2026-11-27 · CAR-95 My orders
 
 - New `GET /api/orders/mine`: the signed-in customer's own orders, newest first, with each line's name, quantity, price and (for tickets) its event. Nobody else's orders ever come back; 401 when not signed in. `OrderRepository.ListForCustomerAsync` reads them without tracking.
@@ -22,12 +37,6 @@ Database and design decisions, newest first.
 - Decision: the page has its own small `MyOrdersApiClient`, so this story doesn't depend on checkout's `OrdersApiClient` (CAR-93, #219) and the two PRs can merge in either order.
 - Tests: `MyOrdersApiTests` (only your own orders, newest first, ticket lines name their event, empty list, 401) and `MyOrdersModelTests` (orders and statuses, upcoming events, past or removed events left out, empty state, API down).
 
-## 2026-11-25 · Order errors say the item's name, not its id
-
-- From Dylan's PR 211 review note: when a cart item got removed, `POST /api/orders` said "Item 12 isn't for sale anymore." Nobody knows what item 12 is.
-- Now it looks the name up past the active-products filter (just for the message) and says "Club Shirt isn't for sale anymore." A removed ticket type says its event instead ("Tickets for CTF Night aren't on sale anymore."), since every ticket type is called something like "General".
-- An id that never existed (a hand-made request) gets "One of the items in your cart isn't for sale anymore." The body still has `productId`, so checkout (CAR-93) can point at the right line.
-- Tests: the removed-product test now checks the name and that the id isn't in the sentence, plus new tests for a removed ticket type and a made-up id. All API (149), Data (86) and Web (206) tests passed.
 ## 2026-11-26 · CAR-98 / CAR-53 CCOS is live on Azure
 
 - CCOS is up on Azure and both `/health` pages say Healthy. The live site is <https://ccos-web-caret26.azurewebsites.net/>.
@@ -47,6 +56,13 @@ Database and design decisions, newest first.
 - Uses our subscription, **SA_Caret_Fall26** (CAR-53). It shows "Specified access", so the guide says how to check our role and what to do if a create step gets refused. The subscription ID stays out of the repo since the repo is public. Names and region are still **TBD**.
 - `docs/DEPLOYMENT.md`, `docs/README.md` and `README.md` now point to it.
 - Docs only, no code changes, so no tests to run.
+
+## 2026-11-25 · Order errors say the item's name, not its id
+
+- From Dylan's PR 211 review note: when a cart item got removed, `POST /api/orders` said "Item 12 isn't for sale anymore." Nobody knows what item 12 is.
+- Now it looks the name up past the active-products filter (just for the message) and says "Club Shirt isn't for sale anymore." A removed ticket type says its event instead ("Tickets for CTF Night aren't on sale anymore."), since every ticket type is called something like "General".
+- An id that never existed (a hand-made request) gets "One of the items in your cart isn't for sale anymore." The body still has `productId`, so checkout (CAR-93) can point at the right line.
+- Tests: the removed-product test now checks the name and that the id isn't in the sentence, plus new tests for a removed ticket type and a made-up id. All API (149), Data (86) and Web (206) tests passed.
 
 ## 2026-11-25 · CAR-93 Checkout
 
