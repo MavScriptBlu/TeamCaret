@@ -111,7 +111,7 @@ public class MyOrdersModel(MyOrdersApiClient ordersApi, EventsApiClient eventsAp
         DescribeStatus(order.Status),
         StatusKeyFor(order.Status),
         Money.Format(order.TotalAmount),
-        order.Lines.Select(line => new OrderItem(line.Name, line.Quantity, Money.Format(line.LineTotal), line.EventId is not null)).ToList());
+        order.Lines.Select(line => new OrderItem(line.Name, line.EventName, line.Quantity, Money.Format(line.LineTotal), line.EventId is not null)).ToList());
 
     /// <summary>One order on the page.</summary>
     /// <param name="OrderId">The order number.</param>
@@ -124,10 +124,11 @@ public class MyOrdersModel(MyOrdersApiClient ordersApi, EventsApiClient eventsAp
 
     /// <summary>One line of an order.</summary>
     /// <param name="Name">The product or ticket name at the time of the order.</param>
+    /// <param name="EventName">The event name for ticket lines, or null for merchandise.</param>
     /// <param name="Quantity">How many.</param>
     /// <param name="LineTotalText">What the line cost.</param>
     /// <param name="IsTicket">True for event tickets.</param>
-    public sealed record OrderItem(string Name, int Quantity, string LineTotalText, bool IsTicket);
+    public sealed record OrderItem(string Name, string? EventName, int Quantity, string LineTotalText, bool IsTicket);
 
     /// <summary>An upcoming event the person has tickets or an RSVP for.</summary>
     /// <param name="EventId">The event, for the link to its page (where Cancel RSVP will live, CAR-94).</param>

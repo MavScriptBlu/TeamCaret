@@ -15,7 +15,11 @@ public record OfficerOrderLineDto(
     string ProductName,
     int Quantity,
     decimal UnitPrice,
-    decimal LineTotal);
+    decimal LineTotal)
+{
+    /// <summary>The event name for ticket lines. Null for merchandise.</summary>
+    public string? EventName { get; init; }
+}
 
 /// <summary>The destination status and concurrency token for an Officer status update.</summary>
 public record ChangeOrderStatusRequest(string? Status, uint? RowVersion);
