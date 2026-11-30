@@ -22,6 +22,12 @@ public class EditModel(ProductsApiClient productsApi, ILogger<EditModel> logger)
     [BindProperty]
     public ProductInput Input { get; set; } = new();
 
+    /// <summary>
+    /// The photo the product shows today (uploaded or name-matched), previewed in the photo box
+    /// so the officer can see what they're replacing. Null when it has none (CAR-111).
+    /// </summary>
+    public ProductPhoto? CurrentPhoto { get; private set; }
+
     /// <summary>True when the id in the URL doesn't match a product, so the page shows "not found".</summary>
     public bool ProductNotFound { get; private set; }
 
@@ -54,6 +60,7 @@ public class EditModel(ProductsApiClient productsApi, ILogger<EditModel> logger)
                 StockQuantity = product.StockQuantity,
                 IsActive = product.IsActive
             };
+            CurrentPhoto = ProductPhotos.MainFor(product);
 
             return Page();
         }
@@ -86,6 +93,9 @@ public class EditModel(ProductsApiClient productsApi, ILogger<EditModel> logger)
     public async Task<IActionResult> OnPostAsync(int id, CancellationToken cancellationToken)
     {
         Id = id;
+
+        // Check the photo first (CAR-111), so a bad file shows its message before anything is saved.
+        ProductPhotoUpload? photo = await ProductPhotoUpload.ReadAsync(Input.Photo, ModelState, cancellationToken);
 
         // Stop here and redisplay the form with the validation messages (see ProductInput).
         if (!ModelState.IsValid)
@@ -135,6 +145,21 @@ public class EditModel(ProductsApiClient productsApi, ILogger<EditModel> logger)
                 return Page();
             }
 
+            // The details saved. Now send the new photo, if one was picked.
+            if (photo is not null)
+            {
+                using HttpResponseMessage photoResponse = await productsApi.UploadPhotoAsync(id, photo.Content, photo.FileName, photo.ContentType, cancellationToken);
+
+                if (!photoResponse.IsSuccessStatusCode)
+                {
+                    logger.LogWarning("Photo upload for product {ProductId} failed. Status code: {StatusCode}", id, photoResponse.StatusCode);
+
+                    // Stay on the form so the officer can pick the photo again. Saving again is safe.
+                    ModelState.AddModelError(ProductPhotoUpload.FieldKey, PhotoNotSavedMessage);
+                    return Page();
+                }
+            }
+
             // TempData lives for one more page load, so the list page can show this "saved" message.
             TempData["ProductSaved"] = "Saved";
             return RedirectToPage("/Officer/Products/Index");
@@ -157,6 +182,9 @@ public class EditModel(ProductsApiClient productsApi, ILogger<EditModel> logger)
             return Page();
         }
     }
+
+    /// <summary>Shown under the photo box when the details saved but the photo didn't.</summary>
+    public const string PhotoNotSavedMessage = "Your other changes were saved, but the photo didn't upload. Pick the photo and save again.";
 
     /// <summary>
     /// Marks the page as "product not found" and returns it with a 404 status.

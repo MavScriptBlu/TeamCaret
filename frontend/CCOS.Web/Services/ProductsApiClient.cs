@@ -3,6 +3,7 @@
 /// Provides methods for interacting with the product endpoints in the CCOS API.
 /// </summary>
 using System.Net;
+using System.Net.Http.Headers;
 using CCOS.Shared;
 
 namespace CCOS.Web.Services;
@@ -76,6 +77,52 @@ public sealed class ProductsApiClient(HttpClient http)
     }
 
     /// <summary>
+    /// Uploads or replaces a product's photo with PUT /api/products/{id}/photo (CAR-111).
+    /// The file goes up as multipart form data in the "photo" field. The caller checks the
+    /// returned response (204 saved, 400 bad file, 404 no product) and disposes it.
+    /// </summary>
+    /// <param name="productId">The product the photo belongs to.</param>
+    /// <param name="content">The photo file's bytes.</param>
+    /// <param name="fileName">The file's name, like "hoodie.jpg". Only used as a label.</param>
+    /// <param name="contentType">The picture type, like "image/jpeg".</param>
+    public async Task<HttpResponseMessage> UploadPhotoAsync(
+        int productId,
+        byte[] content,
+        string fileName,
+        string contentType,
+        CancellationToken cancellationToken = default)
+    {
+        using MultipartFormDataContent form = new();
+        ByteArrayContent filePart = new(content);
+        filePart.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+
+        // The form owns filePart now and cleans it up with itself.
+        form.Add(filePart, ProductPhotoRules.FormFieldName, fileName);
+
+        return await http.PutAsync($"api/products/{productId}/photo", form, cancellationToken);
+    }
+
+    /// <summary>
+    /// A product's uploaded photo from GET /api/products/{id}/photo, or null when it has none.
+    /// </summary>
+    /// <param name="productId">The product the photo belongs to.</param>
+    public async Task<ProductPhotoFile?> GetPhotoAsync(int productId, CancellationToken cancellationToken = default)
+    {
+        using HttpResponseMessage response = await http.GetAsync($"api/products/{productId}/photo", cancellationToken);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+        byte[] content = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+
+        // The API always says the type, but fall back to a plain file type just in case.
+        string contentType = response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream";
+        return new ProductPhotoFile(content, contentType);
+    }
+
+    /// <summary>
     /// Sends a request to deactivate a product with DELETE /api/products/{id}; caller checks and disposes the response.
     /// </summary>
     public Task<HttpResponseMessage> DeleteAsync(int productId, CancellationToken cancellationToken = default)
@@ -83,3 +130,8 @@ public sealed class ProductsApiClient(HttpClient http)
         return http.DeleteAsync($"api/products/{productId}", cancellationToken);
     }
 }
+
+/// <summary>An uploaded product photo as it came back from the API.</summary>
+/// <param name="Content">The picture file's bytes.</param>
+/// <param name="ContentType">The picture type, like "image/png".</param>
+public sealed record ProductPhotoFile(byte[] Content, string ContentType);
