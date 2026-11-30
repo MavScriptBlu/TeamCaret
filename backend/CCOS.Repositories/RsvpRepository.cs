@@ -148,20 +148,13 @@ public sealed class RsvpRepository(AppDbContext db, OrderRepository orders)
             throw new InvalidOperationException($"Event {eventId} has fewer sold tickets than the RSVPs being canceled.");
         }
 
-        // The rows are already canceled in the database; match the loaded copies so the order check
-        // below sees it, without saving them a second time.
-        foreach (TicketRegistration rsvp in rsvps)
-        {
-            rsvp.Status = RegistrationStatus.Canceled;
-            db.Entry(rsvp).Property(registration => registration.Status).IsModified = false;
-        }
-
         // An RSVP order is just the ticket: once nothing on it is still good, the order is canceled too.
         foreach (Order order in rsvps.Select(rsvp => rsvp.OrderLine.Order).Distinct())
         {
             bool allTicketsCanceled = order.OrderLines.All(line =>
                 line.TicketRegistrations.Count > 0
-                && line.TicketRegistrations.All(registration => registration.Status == RegistrationStatus.Canceled));
+                && line.TicketRegistrations.All(registration => registration.Status == RegistrationStatus.Canceled
+                    || rsvpIds.Contains(registration.TicketRegistrationId)));
             if (allTicketsCanceled)
             {
                 order.Status = CanceledStatus;
