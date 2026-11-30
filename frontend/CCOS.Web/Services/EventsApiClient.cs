@@ -36,7 +36,10 @@ public sealed class EventsApiClient(HttpClient http)
     /// Every event, removed and past ones too, with live ticket counts, from GET /api/events/officer (CAR-56).
     /// For the officer event list.
     /// </summary>
-    public async Task<IReadOnlyList<OfficerEventDto>> ListAllAsync(CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<OfficerEventDto>> ListAllAsync() =>
+        ListAllAsync(CancellationToken.None);
+
+    public async Task<IReadOnlyList<OfficerEventDto>> ListAllAsync(CancellationToken cancellationToken)
     {
         return await http.GetFromJsonAsync<List<OfficerEventDto>>("api/events/officer", cancellationToken) ?? [];
     }
