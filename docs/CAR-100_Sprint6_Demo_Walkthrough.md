@@ -10,7 +10,7 @@ A click path through everything Sprint 6 built, in the same order as slide 6 of 
 2. `docker compose down -v`, then `docker compose up --build -d`. This gives a fresh database with the sample products, events and logins. `SAMPLE_ACCOUNT_PASSWORD` must be set in `.env`.
 3. Open <http://localhost:8080> once so the first page load isn't slow during the demo.
 4. Make the browser window full width (1024px or wider) so the sidebar shows. Zoom the browser to 110–125% so the room can read it, and give the driver the sample password ahead of time.
-5. Prep a second order so the officer list has more than one: log in as guest@ccos.test, add 1 Club T-Shirt and 1 Resume and LinkedIn Night ticket to the cart, check out, then **log out**.
+5. Prep a second order so the officer list has more than one: log in as `guest@ccos.test`, add 1 Club T-Shirt and 1 Resume and LinkedIn Night ticket to the cart, check out, then **log out**.
 
 ## Sample logins
 
@@ -18,9 +18,9 @@ All use the password in `.env` (`SAMPLE_ACCOUNT_PASSWORD`).
 
 | Login | Header says | Sees |
 | --- | --- | --- |
-| officer@ccos.test | Hi, Officer | Member prices and every officer page, including Orders |
-| member@ccos.test | Hi, Member | Member prices, free member RSVPs |
-| guest@ccos.test | Hi, Guest | Regular prices only |
+| `officer@ccos.test` | Hi, Officer | Member prices and every officer page, including Orders |
+| `member@ccos.test` | Hi, Member | Member prices, free member RSVPs |
+| `guest@ccos.test` | Hi, Guest | Regular prices only |
 
 ## Demo click path (about 12 minutes)
 
@@ -35,7 +35,7 @@ Say: one cart holds merch and event tickets together, and checkout turns it into
 | 3 | Sidebar: **Cart** | The hoodie and the CTF ticket in one cart, with line totals and an order summary |
 | 4 | Change the hoodie to 50, **Update** | Lowered to 42 with a note: you can't order more than what's in stock (no browser pop-up since CAR-106). The cart also caps any item at 100 (CAR-103). |
 | 5 | Set it back to 1, **Update**, then **Checkout** | Signed out, so it sends you to **Log in** first |
-| 6 | Log in as member@ccos.test | Back on checkout with **member prices** (Hoodie $28, CTF $5) |
+| 6 | Log in as `member@ccos.test` | Back on checkout with **member prices** (Hoodie $28, CTF $5) |
 | 7 | **Place order** | The button turns into "Placing order…" so a double click can't order twice. Then **"Your order is reserved"**: the order number, items, total and "Status: Pending (pay in person)". The cart is empty now. |
 
 Talking point: if stock drops while someone is checking out, checkout stops and marks the line ("Changed from 12 to 5: that's all that's left.") instead of ordering an amount they didn't see (CAR-107, found in our own walkthrough).
@@ -68,7 +68,7 @@ Say: officers can see every order, update it as people pay and pick up, and see 
 
 | # | Do this | Show this |
 | --- | --- | --- |
-| 14 | Log in as officer@ccos.test | The sidebar's Officers group now has **Orders** |
+| 14 | Log in as `officer@ccos.test` | The sidebar's Officers group now has **Orders** |
 | 15 | Sidebar: **Orders** | The member's and the guest's orders: customer name, date, items (ticket lines name the event, CAR-109), total, status, and filter chips for Pending / Paid / Picked up / Canceled |
 | 16 | On the member's order, **Mark paid**, then **Mark picked up** | Pending → Paid → Picked up. Picked up is final, so the buttons go away. |
 | 17 | On the guest's order, **Cancel order** | It asks first ("Cancel order?"). After **Yes, cancel order**, it's Canceled, and the T-shirt stock and the event seat go back. |
