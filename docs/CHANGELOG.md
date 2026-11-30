@@ -25,8 +25,6 @@ Database and design decisions, newest first.
 - Decision: the page has its own small `MyOrdersApiClient`, so this story doesn't depend on checkout's `OrdersApiClient` (CAR-93, #219) and the two PRs can merge in either order.
 - Tests: `MyOrdersApiTests` (only your own orders, newest first, ticket lines name their event, empty list, 401) and `MyOrdersModelTests` (orders and statuses, upcoming events, past or removed events left out, empty state, API down).
 
-## 2026-11-25 · Order errors say the item's name, not its id
-
 ## 2026-11-26 · CAR-98 / CAR-53 CCOS is live on Azure
 
 - CCOS is up on Azure and both `/health` pages say Healthy. The live site is <https://ccos-web-caret26.azurewebsites.net/>.
