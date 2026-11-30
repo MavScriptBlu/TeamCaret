@@ -131,11 +131,47 @@ public sealed class TicketBookingRepository(AppDbContext db)
     /// <exception cref="InvalidOperationException">
     /// An event has fewer tickets sold than the number being canceled, which means the counts are out of sync.
     /// </exception>
+    public Task<int> CancelOrderRegistrationsAsync(int orderId) =>
+        CancelOrderRegistrationsAsync(orderId, CancellationToken.None);
+
+    public Task<int> CancelOrderRegistrationsAsync(int orderId, CancellationToken cancellationToken) =>
+        CancelOrderRegistrationsAsync(orderId, null, cancellationToken);
+
+    public Task<int> CancelOrderRegistrationsAsync(int orderId, DateTime? canceledAtUtc) =>
+        CancelOrderRegistrationsAsync(orderId, canceledAtUtc, CancellationToken.None);
+
     public async Task<int> CancelOrderRegistrationsAsync(
         int orderId,
-        DateTime? canceledAtUtc = null,
-        CancellationToken cancellationToken = default)
+        DateTime? canceledAtUtc,
+        CancellationToken cancellationToken)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var canceled = await CancelOrderRegistrationsInCurrentTransactionAsync(
+            orderId,
+            canceledAtUtc,
+            cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return canceled;
+    }
+
+    /// <summary>
+    /// Cancels every purchased ticket and releases seats inside the caller's transaction.
+    /// </summary>
+    public Task<int> CancelOrderRegistrationsInCurrentTransactionAsync(
+        int orderId,
+        CancellationToken cancellationToken) =>
+        CancelOrderRegistrationsInCurrentTransactionAsync(orderId, null, cancellationToken);
+
+    public async Task<int> CancelOrderRegistrationsInCurrentTransactionAsync(
+        int orderId,
+        DateTime? canceledAtUtc,
+        CancellationToken cancellationToken)
+    {
+        if (db.Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException("Ticket cancellations must run inside an order transaction.");
+        }
+
         // The database stores UTC only, so convert whatever time we were given.
         // A time with no zone attached is treated as already being UTC.
         var canceledAt = canceledAtUtc ?? DateTime.UtcNow;
@@ -145,8 +181,6 @@ public sealed class TicketBookingRepository(AppDbContext db)
             DateTimeKind.Local => canceledAt.ToUniversalTime(),
             _ => DateTime.SpecifyKind(canceledAt, DateTimeKind.Utc)
         };
-
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
         // Read the order's live tickets once, so we know how many seats go back to each event.
         var purchased = await db.TicketRegistrations
@@ -159,7 +193,6 @@ public sealed class TicketBookingRepository(AppDbContext db)
         // Nothing left to cancel (never bought, or already canceled): done, and safe to run again.
         if (purchased.Count == 0)
         {
-            await transaction.CommitAsync(cancellationToken);
             return 0;
         }
 
@@ -180,7 +213,6 @@ public sealed class TicketBookingRepository(AppDbContext db)
         // Their cancel already handled everything, so there is nothing for us to do.
         if (canceled == 0)
         {
-            await transaction.CommitAsync(cancellationToken);
             return 0;
         }
 
@@ -218,8 +250,6 @@ public sealed class TicketBookingRepository(AppDbContext db)
                 + $"(events {string.Join(", ", seatsBack.Select(seats => seats.EventId))}).");
         }
 
-        // Only save the cancellations once every event has been updated.
-        await transaction.CommitAsync(cancellationToken);
         return canceled;
     }
 

@@ -59,7 +59,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         };
     });
 
-// Adds the signed-in person's API token to calls from the Products, Events and Venues clients.
+// Adds the signed-in person's API token to calls from protected API clients.
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddTransient<ApiBearerTokenHandler>();
 
@@ -93,8 +93,8 @@ builder.Services.AddHttpClient<EventsApiClient>(client =>
     client.Timeout = TimeSpan.FromSeconds(10);
 }).AddHttpMessageHandler<ApiBearerTokenHandler>();
 
-// Placing orders goes through CCOS.Api too (checkout, CAR-93). The bearer handler adds the
-// signed-in person's token, so each order belongs to whoever placed it.
+// Checkout (CAR-93) and officer order management both use CCOS.Api. The bearer handler adds the
+// signed-in person's token.
 builder.Services.AddHttpClient<OrdersApiClient>(client =>
 {
     client.BaseAddress = ApiBaseAddress();
