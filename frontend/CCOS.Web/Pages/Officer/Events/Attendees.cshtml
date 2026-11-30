@@ -39,10 +39,10 @@ else
 		<ul class="venues-grid">
 			@foreach (var attendee in attendees)
 			{
-				var statusClass = attendee.OrderStatus == OrderStatuses.Pending ? "pending"
-					: attendee.OrderStatus == OrderStatuses.Paid ? "paid"
-					: attendee.OrderStatus == OrderStatuses.PickedUp ? "picked up"
-					: attendee.OrderStatus == OrderStatuses.Canceled ? "canceled"
+				var statusClass = attendee.OrderStatus == OrderStatuses.Pending ? "is-pending"
+					: attendee.OrderStatus == OrderStatuses.Paid ? "is-paid"
+					: attendee.OrderStatus == OrderStatuses.PickedUp ? "is-picked-up"
+					: attendee.OrderStatus == OrderStatuses.Canceled ? "is-canceled"
 					: "";
 				<li>
 					<article class="venue-card">
