@@ -59,7 +59,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         };
     });
 
-// Adds the signed-in person's API token to calls from the Products, Events and Venues clients.
+// Adds the signed-in person's API token to calls from protected API clients.
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddTransient<ApiBearerTokenHandler>();
 
@@ -69,6 +69,14 @@ builder.Services.AddHttpClient<AccountApiClient>(client =>
     client.BaseAddress = ApiBaseAddress();
     client.Timeout = TimeSpan.FromSeconds(10);
 });
+
+// The My orders page (CAR-95) reads the signed-in person's orders from CCOS.Api. The bearer
+// handler adds their token, so the API only returns their own orders.
+builder.Services.AddHttpClient<MyOrdersApiClient>(client =>
+{
+    client.BaseAddress = ApiBaseAddress();
+    client.Timeout = TimeSpan.FromSeconds(10);
+}).AddHttpMessageHandler<ApiBearerTokenHandler>();
 
 // Product data comes from CCOS.Api. Run the API alongside the site (see Api:BaseUrl).
 // Pages ask for a ProductsApiClient and get one that already knows the API address.
@@ -85,12 +93,43 @@ builder.Services.AddHttpClient<EventsApiClient>(client =>
     client.Timeout = TimeSpan.FromSeconds(10);
 }).AddHttpMessageHandler<ApiBearerTokenHandler>();
 
+// Checkout (CAR-93) and officer order management both use CCOS.Api. The bearer handler adds the
+// signed-in person's token.
+builder.Services.AddHttpClient<OrdersApiClient>(client =>
+{
+    client.BaseAddress = ApiBaseAddress();
+    client.Timeout = TimeSpan.FromSeconds(10);
+}).AddHttpMessageHandler<ApiBearerTokenHandler>();
+
 // Venue data comes from CCOS.Api too (venue form and the event form's venue dropdown).
 builder.Services.AddHttpClient<VenuesApiClient>(client =>
 {
     client.BaseAddress = ApiBaseAddress();
     client.Timeout = TimeSpan.FromSeconds(10);
 }).AddHttpMessageHandler<ApiBearerTokenHandler>();
+
+// RSVPs (CAR-94) go through CCOS.Api too, with the signed-in person's token.
+builder.Services.AddHttpClient<RsvpApiClient>(client =>
+{
+    client.BaseAddress = ApiBaseAddress();
+    client.Timeout = TimeSpan.FromSeconds(10);
+}).AddHttpMessageHandler<ApiBearerTokenHandler>();
+
+// The cart (CAR-92) lives in the visitor's session: kept in the website's memory and found again
+// through a cookie. Nothing goes in the database. With more than one copy of the website on a
+// host, swap the memory cache for a shared one (for example Redis).
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.Cookie.Name = "ccos.cart";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    // The cart is needed for the site to work, so the cookie doesn't wait for cookie consent.
+    options.Cookie.IsEssential = true;
+    // An unused cart is cleared after 2 hours.
+    options.IdleTimeout = TimeSpan.FromHours(2);
+});
 
 // GET /health (CAR-84): "Healthy" when the API answers its own /health (so the API and its
 // database work too), "Unhealthy" (503) when it doesn't. Hosts use it to check the site is up.
@@ -135,6 +174,9 @@ app.UseRouting();
 // Reads the sign-in cookie, so pages know who's signed in (CAR-68).
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Loads the visitor's cart session (CAR-92).
+app.UseSession();
 
 app.MapHealthChecks("/health");
 app.MapStaticAssets();

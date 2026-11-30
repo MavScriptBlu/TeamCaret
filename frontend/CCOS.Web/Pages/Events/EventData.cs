@@ -15,6 +15,7 @@ namespace CCOS.Web.Pages.Events;
 /// <param name="Categories">
 /// Shown on the wireframe but not in the database yet, so this is sample data only.
 /// </param>
+/// <param name="TicketsSold">Tickets already reserved (CAR-94), so the page can say "Sold out".</param>
 public record EventInfo(
     int EventId,
     string Name,
@@ -27,14 +28,23 @@ public record EventInfo(
     int VenueId,
     string VenueName,
     IReadOnlyList<TicketTypeInfo> TicketTypes,
-    IReadOnlyList<string> Categories);
+    IReadOnlyList<string> Categories,
+    int TicketsSold = 0)
+{
+    /// <summary>
+    /// Seats still open: the capacity less the tickets already reserved (CAR-102). Never below 0.
+    /// The cart, Add to cart and the RSVP button all use this, so a sold out event can't go in the cart.
+    /// </summary>
+    public int SeatsLeft => Math.Max(0, TicketCapacity - TicketsSold);
+}
 
 /// <summary>
 /// One ticket type for an event, for example "General" at $5 with a $0 member price.
 /// Matches the Product columns a TicketType uses: Name, Price, MemberPrice and IsActive.
 /// MemberPrice is null when the visitor isn't a current member, so the API didn't send it (CAR-69).
+/// TicketTypeId is what the cart saves when tickets are added (CAR-92); it's 0 in tests that don't need it.
 /// </summary>
-public record TicketTypeInfo(string Name, decimal Price, decimal? MemberPrice, bool IsActive = true);
+public record TicketTypeInfo(string Name, decimal Price, decimal? MemberPrice, bool IsActive = true, int TicketTypeId = 0);
 
 /// <summary>
 /// One venue an event can be held at. Matches Venue.VenueId and Venue.Name.
@@ -70,9 +80,10 @@ public static class EventMapping
         dto.VenueId,
         dto.VenueName,
         dto.TicketTypes
-            .Select(ticketType => new TicketTypeInfo(ticketType.Name, ticketType.Price, ticketType.MemberPrice, ticketType.IsActive))
+            .Select(ticketType => new TicketTypeInfo(ticketType.Name, ticketType.Price, ticketType.MemberPrice, ticketType.IsActive, ticketType.TicketTypeId))
             .ToList(),
-        []);
+        [],
+        dto.TicketsSold);
 }
 
 /// <summary>

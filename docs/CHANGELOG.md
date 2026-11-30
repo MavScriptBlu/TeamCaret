@@ -2,6 +2,127 @@
 
 Database and design decisions, newest first.
 
+## 2026-11-29 · Codacy cleanup for the cart and checkout (Dev to main)
+
+- The Dev to main merge (#231) showed Codacy issues in the CAR-92/CAR-93 cart code that came before the stricter rules. Cleaned up without changing what anyone sees:
+  - `CartMessages`, `CartSession.Key` and `SiteNav.CartHref` are static read-only properties instead of public constants.
+  - `cart.css` and `site.css` use `rgb()` instead of hex colors. The class names are kebab-case: `cart-flash--error` became `cart-flash-error` and `cart-button--quiet` became `cart-button-quiet` (pages updated), and the price tag's `price-tag--large` and `price-tag-amount--member` became `price-tag-large` and `price-tag-amount-member` (CAR-78). No class in the site's own CSS uses `--` anymore. Media queries use range notation (`width <= 900px`), and no rule packs several declarations on one line.
+  - The ticket Add to cart handler on the event page is smaller. It uses the same event load as RSVP, and the "why not" checks moved into `WhyNotAdded`.
+
+## 2026-11-29 · CAR-97 Officer event attendees
+
+- Manage events shows each event's live seat count as "X of Y going" and links to its Who's coming page. Capacity comes from `TicketCapacity`; going counts one registration per seat.
+- Added officer-protected `GET /api/events/officer/{id}/attendees`, returning attendee name, purchase-time ticket name and order status. Canceled registrations and registrations on canceled orders are excluded; inactive events remain visible to officers, and an event with no attendees returns an empty list.
+- The officer event-list response carries a grouped count using the same live-registration rule as the attendee list. Public event endpoints and their response contracts are unchanged; attendee names stay officer-only.
+- Added the Officer page with alphabetical attendee sorting, readable order-status labels, an empty state, a 404 for an unknown event, and friendly API-unavailable feedback. Reused the existing Officer styles and folder-level authorization.
+- No schema change or migration. Check-in is not included; paging can be considered if attendee lists grow.
+- Tests: API integration tests cover attendee fields/counts, multi-ticket orders, cancellation, event isolation, inactive/empty/unknown events, authorization and public-response privacy. Web page-model tests cover attendee loading, empty results, 404 and API failure. Targeted runs passed (API 36, Web 15); solution build succeeded.
+
+## 2026-11-28 · CAR-96 Officer order management
+
+- Added the Officer-only `/Officer/Orders` page. It uses the Venues card layout and shows the customer, order date, purchased item snapshots, charged total and status, with filters for Pending, Paid, Picked up and Canceled.
+- Added Officer-protected `GET /api/orders` (optional status filter) and `PUT /api/orders/{id}/status`. The Officer list uses its own shared DTO so the existing CAR-91 checkout/order contract stays intact.
+- Status rules are enforced by the order entity and API: Pending → Paid or Canceled; Paid → Picked up or Canceled; Picked up and Canceled are final. Invalid transitions and stale updates return 409. An accidentally Paid order cannot currently be reset to Pending.
+- Cancel asks for confirmation, then changes status, restores merchandise stock and releases purchased event seats in one transaction. Repeating or racing a stale cancel cannot restore inventory twice. Cancellation does not issue a payment refund; the UI warns officers.
+- Added the Orders link to the Officers navigation group. The API uses PostgreSQL `xmin` as the order concurrency token; SQLite tests use a regular token.
+- Migration `AddOrderManagementLifecycle` maps legacy `Fulfilled` orders to `Picked up` and updates the allowed-status constraint. Its rollback refuses to proceed while Paid orders exist rather than silently losing that status.
+- Tests: Officer API tests cover order snapshots/filtering, status transitions, cancellation inventory restoration, invalid transitions, unknown IDs and 401/403 access. Web tests cover page-model filtering, status posts, conflicts and API failures. Full suites passed: API 156/156; Web 215/215. PostgreSQL order-status concurrency has not yet been directly tested with competing requests.
+
+## 2026-11-27 · CAR-94 RSVP
+
+- The RSVP button on the event page works. Signing in is required ("Log in to RSVP" goes to Log in and back).
+- **Free events** (every ticket on sale costs this visitor $0): RSVP reserves one ticket right away and the page says "You're going" with the ticket count.
+- Decision (from Seng's review): one button per event. Free events show only **RSVP**, and paid events show only **Add to cart** (CAR-92), so the page never offers two ways to get the same ticket. An event with a free and a paid ticket type counts as paid. Anyone holding a ticket, free or paid, sees "You're going".
+- **Members only**: non-members see a disabled RSVP button and why. **Sold out**: the button says "Sold out" and can't be clicked. Once the event starts, the RSVP area is hidden.
+- **Cancel RSVP** gives the seat back: the free tickets are marked Canceled, `Events.TicketsSold` goes down in the same transaction, and an order that was only the RSVP is marked Canceled (so My orders, CAR-95, shows it canceled).
+- Decision: an RSVP is a normal order of one free ticket (`RsvpRepository` calls `OrderRepository.PlaceOrderAsync`), so seats, members-only events and start times are checked exactly like checkout. Someone already going isn't booked twice. Paid tickets aren't RSVPs, so Cancel RSVP leaves them alone (officers handle those, CAR-96).
+- New endpoints: `GET`, `POST` and `DELETE /api/events/{id}/rsvp` (status, RSVP, cancel). They skip the anti-forgery check on purpose, like `POST /api/orders`: the API only takes bearer tokens (CAR-83).
+- `EventDto` gets `TicketsSold` (last and optional, so older callers keep working), so the event page can say "Sold out".
+- CAR-102 (bug from Blu's review): the cart now counts sold seats. `EventInfo.SeatsLeft` (capacity less `TicketsSold`) is used by Add to cart, the Qty box, `CartLoader` and the RSVP button, so a sold out event says "Sold out." and can't go in the cart, and a ticket line over the seats left is lowered with a note. The order API still checks again when the order is placed.
+- From Seng's review: RSVPs and cancels sent at the same moment (a double click or two tabs) are safe. `RsvpAsync` runs the "already going?" check and the order in one transaction that first locks the customer's row (an update that changes nothing), so a second RSVP waits and then gets "already going". `OrderRepository.PlaceOrderAsync` now uses the caller's transaction when there is one. `CancelAsync` flips the tickets from Purchased to Canceled first and gives back only as many seats as it actually changed, so a second cancel gives back nothing. The RSVP and Cancel RSVP buttons also turn off after the first click (`submit-once.js`). New `RsvpPostgresTests` send 10 RSVPs and 10 cancels at once against real PostgreSQL.
+- From Blu's CAR-95 review: a canceled free RSVP that was in the same order as merch no longer shows under Upcoming on My orders. `OrderLineDto.CanceledTickets` says how many of a line's tickets were canceled, and My orders only counts the ones still good.
+- Tests: `RsvpApiTests` (RSVP holds a seat, no double booking, sold out, members only, paid refused, cancel gives the seat back and cancels the order, nothing to cancel, 401) and `RsvpTests` on the website (what the button shows, free RSVP, a paid event says to use Add to cart, free and paid ticket types count as paid, refused, signed out, cancel, API down).
+
+## 2026-11-27 · CAR-95 My orders
+
+- New `GET /api/orders/mine`: the signed-in customer's own orders, newest first, with each line's name, quantity, price and (for tickets) its event. Nobody else's orders ever come back; 401 when not signed in. `OrderRepository.ListForCustomerAsync` reads them without tracking.
+- New `/MyOrders` page, linked as **My orders** in the header next to "Hi, …" when signed in. Signing in is required (Log in and back).
+- **Upcoming events** first: every upcoming event the person has tickets or an RSVP for, with its date, time, venue and ticket count, and a link to the event page (where Cancel RSVP goes, CAR-94). Tickets in canceled orders and events that are over or removed are left out.
+- **Orders** next: order number, date (club time), items, total and a colored status tag. Pending shows as "Pending (pay in person)"; Paid, Picked up and Canceled are ready for the officer orders page (CAR-96).
+- Empty state: "No orders yet" with links to Merch and Events. API down: a friendly message.
+- Decision: the page has its own small `MyOrdersApiClient`, so this story doesn't depend on checkout's `OrdersApiClient` (CAR-93, #219) and the two PRs can merge in either order.
+- Tests: `MyOrdersApiTests` (only your own orders, newest first, ticket lines name their event, empty list, 401) and `MyOrdersModelTests` (orders and statuses, upcoming events, past or removed events left out, empty state, API down).
+
+## 2026-11-26 · CAR-98 / CAR-53 CCOS is live on Azure
+
+- CCOS is up on Azure and both `/health` pages say Healthy. The live site is <https://ccos-web-caret26.azurewebsites.net/>.
+- What's running: resource group `ccos-rg`, PostgreSQL 17 flexible server `ccos-db-caret26` (Central US, Burstable B1ms, 32 GB) with database `ccos`, and Linux App Service plan `ccos-plan` with the apps `ccos-api-caret26` and `ccos-web-caret26` (.NET 10, HTTPS only). `docs/DEPLOYMENT.md` has a new "Our live setup on Azure" part with every name and setting, the health links, and how to send new code up by hand.
+- Decision: the plan is Free F1 in West US 2. Our student subscription had zero quota for B1 or F1 in Central US, North Central US, East US 2 and East US. F1 sleeps when nobody's on it and has no Always On. We're staying on F1 for good since it's a school account, so open the site a minute before a demo.
+- Decision: GitHub deploys use publish profiles (`azure/webapps-deploy` v3, pinned to its exact commit, with the `AZURE_API_PUBLISH_PROFILE` and `AZURE_WEB_PUBLISH_PROFILE` secrets), since our access can't do the one-click identity setup. New `.github/workflows/deploy-api.yml` and `deploy-web.yml` run from the Run workflow button or a push to `main` that touches that app. `main` is our production branch, so merging to it is what makes the site go live. Without the secrets they skip instead of failing.
+- Both apps now have `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` (Azure does the https part in front of them, so this keeps the https redirect and sign-in cookies working) and `WEBSITE_WEBDEPLOY_USE_SCM=true` (for the GitHub deploys). Both are in the settings tables in `docs/DEPLOYMENT.md`.
+- `backend/README.md` explains how to connect to the Azure database: host, SSL required, adding your IP to the firewall, and keeping the password out of the repo. Docker is still the local setup.
+- No passwords or connection strings with passwords are in the repo. No code changes, so no tests to run.
+
+## 2026-11-26 · CAR-98 Azure setup walkthrough
+
+- New `docs/DEPLOYMENT_AZURE.md`: copy and paste steps (PowerShell + Azure CLI) for putting CCOS on Azure. One resource group, one PostgreSQL flexible server (Burstable B1ms, PostgreSQL 17), one Linux B1 App Service plan with two web apps (API and website) on .NET 10.
+- Decision: Azure Database for PostgreSQL, not Azure SQL like the old backlog says, since the code only talks to PostgreSQL (Npgsql).
+- Decision: zip deploy of `dotnet publish` output instead of containers. App Service keeps the API's sign-in keys in `/home` on its own that way, and the website's go in `/home/data/ccos-keys` through `DataProtection__KeysPath`.
+- Both apps get `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` because Azure handles https in front of them. Without it the https redirect can loop and the sign-in cookie can't tell the visitor is on https.
+- Uses our subscription, **SA_Caret_Fall26** (CAR-53). It shows "Specified access", so the guide says how to check our role and what to do if a create step gets refused. The subscription ID stays out of the repo since the repo is public. Names and region are still **TBD**.
+- `docs/DEPLOYMENT.md`, `docs/README.md` and `README.md` now point to it.
+- Docs only, no code changes, so no tests to run.
+
+## 2026-11-25 · Order errors say the item's name, not its id
+
+- From Dylan's PR 211 review note: when a cart item got removed, `POST /api/orders` said "Item 12 isn't for sale anymore." Nobody knows what item 12 is.
+- Now it looks the name up past the active-products filter (just for the message) and says "Club Shirt isn't for sale anymore." A removed ticket type says its event instead ("Tickets for CTF Night aren't on sale anymore."), since every ticket type is called something like "General".
+- An id that never existed (a hand-made request) gets "One of the items in your cart isn't for sale anymore." The body still has `productId`, so checkout (CAR-93) can point at the right line.
+- Tests: the removed-product test now checks the name and that the id isn't in the sentence, plus new tests for a removed ticket type and a made-up id. All API (149), Data (86) and Web (206) tests passed.
+
+## 2026-11-25 · CAR-93 Checkout
+
+- Checkout is live: Cart → **Checkout** → one more look at the items and total → **Place order** → confirmation page with the order number, items, total and "Pending (pay in person)". No online payment (CAR-87): reserve now, pay in person.
+- `/Checkout` and `/Checkout/Confirmation` need a sign-in (`[Authorize]`). A visitor who isn't signed in goes to Log in ("Log in first") and comes back to checkout with the same cart.
+- Place order checks the cart again with the API first. If anything sold out or went over the stock since the visitor looked, nothing is sent: the cart is fixed, the page explains what changed, and they place the order again.
+- The order goes to `POST /api/orders` (CAR-91) through the new `OrdersApiClient` (bearer token added by `ApiBearerTokenHandler`). Only ids and quantities are sent; the API sets the prices.
+- Placed: the cart is emptied and the order is handed to the confirmation page through TempData (refreshing it later shows a short "your order was placed" message; past orders come with My orders, CAR-95). 409 or 403: the cart stays, the item is outlined, and the page shows the API's own sentence as is, since it already names the item ("CTF Night doesn't have enough seats left for this order."). Changed after Blu's review, so it lines up with #215. 401: back to Log in. API down: "We couldn't place your order right now", cart untouched.
+- Decision: the Cart page's loading code moved into `CartLoader` (in `Pages/`), so Cart and Checkout check items exactly the same way. No change to how the Cart page behaves.
+- From Blu's second review: the Place order button turns off after the first click (`checkout-place-order.js`), so a double click can't order twice. If the saved order's total differs from the checkout page's (the page prices from the sign-in, the API checks membership fresh), the confirmation page says so. A 400 from the API says to check the cart instead of "try again in a few minutes."
+- CAR-103 (bug from Blu's review): one cart line never holds more than 100, the most the order API takes of one item (`Cart.MaxPerLine` = `OrderLineRequest.MaxQuantity`). It applies to Add to cart on the product and event pages, the Qty boxes, and the Cart page's Update. Going over says "You can order up to 100 of one item at a time", and a cart line already over 100 is lowered with a note.
+- Tests: `CheckoutModelTests` covers the review, a placed order (cart emptied, confirmation handed over), sold out (cart kept, item named), API down, a cart that changed, an expired sign-in, the problem messages, and the confirmation page.
+
+## 2026-11-20 · CAR-91 quantity limit after merging repeated lines
+
+- Review note on PR #211: the 1 to 100 quantity check ran on each line before lines for the same product were added together, so a hand-made request (say three lines of 100 shirts) could order 300 of one thing.
+- Decision: `OrdersController` now adds repeated lines together first, then checks each product's total against `OrderLineRequest.MaxQuantity`. Over the limit is a 400 validation problem that names the item and its total. Nothing is saved.
+- Why in the controller: that's where the other 400s come from, and it keeps the limit in one place (`CCOS.Shared`) instead of copying it into the repository.
+- Known follow-up, left as is on purpose: the "Item {id} isn't for sale anymore" 409 shows the raw id. Checkout can swap in the name using the `productId` it gets back, so that's fine for now.
+- Test: `Repeated_lines_that_add_up_to_more_than_100_are_a_400` (60 + 60 of one product is a 400 and saves nothing; it failed before the fix) and `Repeated_lines_that_add_up_to_exactly_100_are_still_checked_against_stock` (50 + 50 passes the limit and hits the stock check). API tests: 145 passed; the 4 PostgreSQL Testcontainers tests need Docker and couldn't run in this environment.
+
+## 2026-11-18 · CAR-91 place an order (merch and tickets in one checkout)
+
+- New `POST /api/orders` for the signed-in customer. It takes the cart as is (product or ticket type id plus quantity, same as CAR-92's cart), so checkout (CAR-93) and RSVP (CAR-94) both call this one endpoint.
+- Prices come from the database, never the request: member price for current members when it's lower, regular price otherwise (same member check as CAR-69, same rule as the cart's price tags).
+- One transaction: merch stock drops with a conditional `UPDATE` (stock >= quantity, so two buyers can't both get the last one), seats are held through `TicketBookingRepository`, and one `TicketRegistration` is saved per ticket. Out of stock or sold out rolls everything back and answers 409 with a sentence naming the item and its `productId`.
+- Members-only event tickets answer 403 for anyone who isn't a current member. Tickets for removed events or events that already started answer 409.
+- No online payment yet (CAR-87): new orders are `Pending`, paid in person, then an officer marks them paid.
+- Schema: `Orders.CustomerId` (required, FK to `Customers`, Restrict, indexed), which the ERD already had. Migration `AddOrderCustomer`. Nothing placed orders before this, so the table is empty when it runs. `OrderLine.TicketRegistrations` is a new navigation only (no column change).
+- Tests: `OrdersControllerTests` (SQLite) covers a normal order, member vs. non-member vs. expired member prices, out of stock, sold out (and that merch stock rolls back with it), started events, removed products, members-only refused and allowed, sign-in and bad input. `OrdersPostgresTests` races 10 buyers for the last item and the last seat on real PostgreSQL: exactly one wins each time. Two older data tests now give their sample order a customer. All API (147), Data (86) and Web (167) tests passed.
+
+## 2026-11-17 · CAR-92 Cart
+
+- Visitors can collect merch and event tickets in a cart before checkout (CAR-93 comes next).
+- Decision: the cart is kept in the website session (`AddSession` with the memory cache), not the database. The session only holds ids and quantities (`CartItem`); names, prices and stock are loaded fresh from the API every time the cart is shown, so prices are never stale and member prices appear as soon as a member logs in. No migrations.
+- The session cookie is `ccos.cart` (HttpOnly, Lax, marked essential). An unused cart is cleared after 2 hours, and a restart of the website clears all carts. With more than one copy of the website on a host, the memory cache would have to become a shared one (for example Redis).
+- "Add to cart" on the product page (with Qty) and on the event page (ticket type and Qty) replace the placeholder buttons. Both check the API again when pressed. The RSVP button is still a placeholder (CAR-94).
+- Limits: never more than the product's stock. Tickets for one event share its seats across all ticket types. Seats left is the event's capacity for now, because ordered tickets can't be counted until orders exist (CAR-91). Members-only events need a current member, and tickets stop selling once the event starts (the same cutoff as `POST /api/orders`, CAR-91).
+- `/Cart` lists each item with `_PriceTag`, Qty with Update, Remove, line total and order total. Items that are no longer sold are taken out, and quantities over the stock are lowered, with a note. An empty cart links to Merch and Events.
+- "Cart" in the menu (`SiteNav.CartHref`) shows the item count in a gold badge.
+- Log out empties the cart, so the next person on a shared computer (like the school's) doesn't see it. Logging in keeps the cart, with member prices showing right away.
+- `TicketTypeInfo` now carries `TicketTypeId` (optional, last), so the event page can say which ticket type was picked.
+- Tests: `CartTests` (rules and session), `CartModelTests` (lines, totals, member prices, Update, Remove), and Add to cart tests for the product and event pages.
+
 ## 2026-11-15 · CAR-77 Venues list revamp
 
 - From Jason's Sprint 4 review notes, in the same style as the Merch (CAR-75) and Events (CAR-76) lists. The goal: see every venue's details at a glance instead of opening rows one at a time.

@@ -45,19 +45,23 @@ public class IndexModelTests
         withTicket ? [new TicketTypeDto(id * 10, "General", 10m, 5m, true)] : [],
         23u);
 
-    private void ListReturns(params EventDto[] events) =>
+    private static OfficerEventDto OfficerEvent(int id, bool isActive, int goingCount = 0, bool withTicket = true) =>
+        new(Event(id, isActive, withTicket), goingCount);
+
+    private void ListReturns(params OfficerEventDto[] events) =>
         _handlerMock.SetupRequest(HttpMethod.Get, "http://localhost/api/events/officer")
             .ReturnsJsonResponse(events.ToList());
 
     [Fact]
     public async Task OnGet_shows_every_event_by_default()
     {
-        ListReturns(Event(1, true), Event(2, false));
+        ListReturns(OfficerEvent(1, true, goingCount: 12), OfficerEvent(2, false));
 
         await _model.OnGetAsync(CancellationToken.None);
 
         Assert.Equal(2, _model.Events.Count);
         Assert.Equal(2, _model.TotalCount);
+        Assert.Equal(12, _model.Events[0].GoingCount);
     }
 
     [Theory]
@@ -66,7 +70,7 @@ public class IndexModelTests
     [InlineData(null, 2)]
     public async Task OnGet_applies_the_Show_filter(string? show, int expected)
     {
-        ListReturns(Event(1, true), Event(2, false));
+        ListReturns(OfficerEvent(1, true), OfficerEvent(2, false));
         _model.Show = show;
 
         await _model.OnGetAsync(CancellationToken.None);

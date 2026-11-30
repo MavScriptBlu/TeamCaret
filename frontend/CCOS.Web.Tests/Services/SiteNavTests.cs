@@ -14,6 +14,7 @@ public class SiteNavTests
     [InlineData("/products/search", "Merch")]
     [InlineData("/Events", "Events")]
     [InlineData("/Events/Details/2", "Events")]
+    [InlineData("/Cart", "Cart")]
     [InlineData("/Officer/Products", "Product dashboard")]
     [InlineData("/Officer/Products/Edit/5", "Product dashboard")]
     [InlineData("/Officer/Events/Create", "Create event")]
@@ -22,6 +23,8 @@ public class SiteNavTests
     [InlineData("/Officer/Venues/Create", "Add venue")]
     [InlineData("/Officer/Venues/", "Manage venues")]
     [InlineData("/Officer/Venues/Edit/3", "Manage venues")]
+    [InlineData("/Officer/Orders", "Orders")]
+    [InlineData("/Officer/Orders/Index", "Orders")]
     public void CurrentFor_MenuPage_ReturnsItsLink(string path, string expectedText)
     {
         Assert.Equal(expectedText, SiteNav.CurrentFor(path)?.Text);
