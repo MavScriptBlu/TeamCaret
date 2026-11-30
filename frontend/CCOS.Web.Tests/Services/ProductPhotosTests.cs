@@ -105,17 +105,18 @@ public class ProductPhotosTests
     /// <summary>Walks up from the test output folder until it finds the website's wwwroot.</summary>
     private static string FindWebRoot()
     {
-        DirectoryInfo? folder = new(AppContext.BaseDirectory);
+        string? folderPath = AppContext.BaseDirectory;
 
-        while (folder is not null)
+        while (!string.IsNullOrEmpty(folderPath))
         {
-            string candidate = Path.Combine(folder.FullName, "frontend", "CCOS.Web", "wwwroot");
+            string candidate = Path.Combine(folderPath, "frontend", "CCOS.Web", "wwwroot");
             if (Directory.Exists(candidate))
             {
                 return candidate;
             }
 
-            folder = folder.Parent;
+            // Up one folder. This turns null once we pass the top of the drive.
+            folderPath = Path.GetDirectoryName(folderPath);
         }
 
         throw new DirectoryNotFoundException("Couldn't find frontend/CCOS.Web/wwwroot from the test folder.");
