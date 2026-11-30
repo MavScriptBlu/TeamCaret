@@ -21,6 +21,19 @@ public class CheckoutModel(
     OrdersApiClient ordersApi,
     ILogger<CheckoutModel> logger) : PageModel
 {
+    // Log messages made once up front (CA1848), the same way as the event page.
+    private static readonly Action<ILogger, Exception?> PlaceOrderFailedLog =
+        LoggerMessage.Define(LogLevel.Error, new EventId(1, nameof(PlaceOrderFailedLog)),
+            "Couldn't place an order with CCOS.Api.");
+
+    private static readonly Action<ILogger, int, Exception?> PlaceOrderUnexpectedAnswerLog =
+        LoggerMessage.Define<int>(LogLevel.Error, new EventId(2, nameof(PlaceOrderUnexpectedAnswerLog)),
+            "CCOS.Api answered {StatusCode} when placing an order.");
+
+    private static readonly Action<ILogger, Exception?> CartLoadFailedLog =
+        LoggerMessage.Define(LogLevel.Error, new EventId(3, nameof(CartLoadFailedLog)),
+            "Couldn't load the cart's items from CCOS.Api for checkout.");
+
     /// <summary>TempData key that carries the placed order to the confirmation page.</summary>
     public static string PlacedOrderKey => "PlacedOrder";
 
@@ -149,7 +162,7 @@ public class CheckoutModel(
         catch (Exception ex) when (ex is HttpRequestException or JsonException
             || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
         {
-            logger.LogError(ex, "Couldn't place an order with CCOS.Api.");
+            PlaceOrderFailedLog(logger, ex);
             return null;
         }
     }
@@ -192,7 +205,7 @@ public class CheckoutModel(
             return Page();
         }
 
-        logger.LogError("CCOS.Api answered {StatusCode} when placing an order.", (int)response.StatusCode);
+        PlaceOrderUnexpectedAnswerLog(logger, (int)response.StatusCode, null);
         ErrorMessage = CouldNotPlace;
         return Page();
     }
@@ -229,7 +242,7 @@ public class CheckoutModel(
         catch (Exception ex) when (ex is HttpRequestException or JsonException
             || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
         {
-            logger.LogError(ex, "Couldn't load the cart's items from CCOS.Api for checkout.");
+            CartLoadFailedLog(logger, ex);
             LoadFailed = true;
             return null;
         }
