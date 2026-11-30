@@ -7,6 +7,8 @@
 - Keep methods focused on one main task.
 - Avoid unnecessary or duplicated code.
 - Keep code organized and easy for other team members to understand.
+- Never use `var` unless absolutely necessary. In C#, write out the type. In JavaScript, use `const` or `let`. This applies even where older code still uses `var`.
+- Spell names out in full: `item`, not `i`, and `error`, not `err`. Only very common abbreviations, or ones the language or framework requires, are okay.
 
 ## Documentation
 
@@ -15,7 +17,6 @@
 - Put a short `//` comment above any step that isn't obvious, like a database rule, a workaround, or a "why".
 - Skip comments on trivial properties and obvious boilerplate. A comment that repeats the code is noise.
 - Use blank lines to split a method into logical blocks (check the input, do the work, return the result).
-- Spell names out in full: `item`, not `i`, and `index`, not `idx`.
 - Keep documentation up to date when making significant changes.
 - Use meaningful commit messages that briefly explain what was changed.
 

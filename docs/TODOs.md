@@ -27,3 +27,7 @@
 - Product photos have alt text; decorative icons use `aria-hidden`
 
 Specific gaps are marked with `TODO:` comments in `frontend/CCOS.Web`.
+
+## Final sweep (not now)
+
+- [ ] Replace `var` and short names in older code to match `docs/CODING_STANDARDS.md` (C#, Razor and JavaScript; skip libraries and migrations)
