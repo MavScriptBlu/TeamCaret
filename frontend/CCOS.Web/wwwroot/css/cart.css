@@ -104,7 +104,7 @@
 }
 
 .cart-remove:hover {
-    background: #f6eef0;
+    background: rgb(246 238 240);
 }
 
 .cart-line-total {
@@ -174,7 +174,7 @@
     border: 1px solid var(--maroon);
     border-radius: 999px;
     background: var(--maroon);
-    color: #fff;
+    color: rgb(255 255 255);
     font-weight: 700;
     text-decoration: none;
 }
@@ -184,13 +184,13 @@
     border-color: var(--masthead);
 }
 
-.cart-button--quiet {
+.cart-button-quiet {
     background: var(--raised);
     color: var(--brand-text);
 }
 
-.cart-button--quiet:hover {
-    background: #f6eef0;
+.cart-button-quiet:hover {
+    background: rgb(246 238 240);
     border-color: var(--maroon);
 }
 
@@ -381,7 +381,7 @@
 }
 
 /* Tablets: the summary goes under the list. */
-@media (max-width: 900px) {
+@media (width <= 900px) {
     .cart-layout {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -392,7 +392,7 @@
 }
 
 /* Phones: each line stacks, with the quantity and total on one row. */
-@media (max-width: 600px) {
+@media (width <= 600px) {
     .cart-line {
         grid-template-columns: minmax(0, 1fr) auto;
         grid-template-areas:
@@ -405,7 +405,11 @@
     .cart-line-info { grid-area: info; }
     .cart-line-qty { grid-area: qty; }
     .cart-line-total { grid-area: total; }
-    .cart-line-remove { grid-area: remove; justify-self: start; }
+
+    .cart-line-remove {
+        grid-area: remove;
+        justify-self: start;
+    }
 
     .cart-remove {
         padding-left: 0;

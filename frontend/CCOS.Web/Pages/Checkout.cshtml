@@ -15,11 +15,11 @@
 
     @if (Model.ErrorMessage is not null)
     {
-        <p class="cart-flash cart-flash--error" role="alert">@Model.ErrorMessage</p>
+        <p class="cart-flash cart-flash-error" role="alert">@Model.ErrorMessage</p>
     }
     @foreach (var notice in Model.Notices)
     {
-        <p class="cart-flash cart-flash--error" role="status">@notice</p>
+        <p class="cart-flash cart-flash-error" role="status">@notice</p>
     }
 
     @if (Model.LoadFailed)
@@ -28,7 +28,7 @@
             <h2>Checkout unavailable</h2>
             <p>Your cart couldn't be loaded right now. Your items are still saved. Please try again later.</p>
             <div class="cart-empty-links">
-                <a class="cart-button cart-button--quiet" asp-page="/Cart">Back to cart</a>
+                <a class="cart-button cart-button-quiet" asp-page="/Cart">Back to cart</a>
             </div>
         </section>
     }
@@ -65,7 +65,7 @@
                 <form method="post" data-place-order>
                     <button type="submit" class="cart-button checkout-place">Place order</button>
                 </form>
-                <a class="cart-button cart-button--quiet" asp-page="/Cart">Edit cart</a>
+                <a class="cart-button cart-button-quiet" asp-page="/Cart">Edit cart</a>
             </aside>
         </div>
     }

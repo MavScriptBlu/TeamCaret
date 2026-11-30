@@ -258,9 +258,9 @@ img {
 .cart-flash {
     margin: 0 0 var(--s4);
     padding: var(--s3) var(--s4);
-    border-left: 4px solid #28613b;
+    border-left: 4px solid rgb(40 97 59);
     border-radius: var(--r-sm);
-    background: #eaf4ed;
+    background: rgb(234 244 237);
     font-weight: 600;
 }
 
@@ -269,9 +269,9 @@ img {
     color: var(--brand-text);
 }
 
-.cart-flash--error {
+.cart-flash-error {
     border-left-color: var(--maroon);
-    background: #f6eef0;
+    background: rgb(246 238 240);
 }
 
 /* The cart's item count next to "Cart" in the menu (CAR-92). */
@@ -518,7 +518,7 @@ footer.site {
     line-height: 1.2;
 }
 
-.price-tag-amount--member {
+.price-tag-amount-member {
     color: var(--brand-text);
     font-size: 22px;
     font-weight: 800;
@@ -531,20 +531,20 @@ footer.site {
     font-weight: 400;
 }
 
-.price-tag--large .price-tag-amount {
+.price-tag-large .price-tag-amount {
     font-size: 1.5rem;
 }
 
-.price-tag--large .price-tag-amount--member {
+.price-tag-large .price-tag-amount-member {
     font-size: 2rem;
 }
 
-.price-tag--large .price-tag-label {
+.price-tag-large .price-tag-label {
     font-size: 13px;
 }
 
-.price-tag--large .price-tag-regular,
-.price-tag--large .price-tag-caption {
+.price-tag-large .price-tag-regular,
+.price-tag-large .price-tag-caption {
     font-size: 15px;
 }
 

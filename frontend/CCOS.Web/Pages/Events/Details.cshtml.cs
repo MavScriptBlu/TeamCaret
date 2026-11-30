@@ -244,7 +244,14 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
         return RedirectToPage("/Events/Details", new { id = eventInfo.EventId });
     }
 
-    // The event for an RSVP, and whether the API couldn't be reached.
+    // Why these tickets can't go in the cart, or null when they can: tickets not on sale, a ticket
+    // type that isn't on sale, or a quantity under 1.
+    private string? WhyNotAdded(EventInfo eventInfo, TicketTypeInfo? ticketType, int quantity) =>
+        WhyNoTickets(eventInfo, User.IsCurrentMember(), DateTime.UtcNow)
+        ?? (ticketType is null ? "Choose a ticket type." : null)
+        ?? (quantity < 1 ? CartMessages.PickAQuantity : null);
+
+    // The event (for an RSVP or Add to cart), and whether the API couldn't be reached.
     private async Task<(EventInfo? Event, bool Failed)> LoadEventForRsvpAsync(int eventId, CancellationToken cancellationToken)
     {
         try
@@ -383,18 +390,12 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
             return RedirectToPage("/Events/Index");
         }
 
-        EventInfo? eventInfo;
-        try
+        var (eventInfo, loadFailed) = await LoadEventForRsvpAsync(eventId, cancellationToken);
+        var backToEvent = RedirectToPage("/Events/Details", new { id = eventId });
+        if (loadFailed)
         {
-            var dto = await eventsApi.GetAsync(eventId, cancellationToken);
-            eventInfo = dto is null ? null : EventMapping.ToEventInfo(dto);
-        }
-        catch (Exception ex) when (ex is HttpRequestException or JsonException
-            || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
-        {
-            EventLoadFailedLog(logger, eventId, ex);
             TempData[CartMessages.ErrorKey] = CartMessages.TryAgainLater;
-            return RedirectToPage("/Events/Details", new { id = eventId });
+            return backToEvent;
         }
 
         if (eventInfo is null || !eventInfo.IsActive)
@@ -403,25 +404,11 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
             return RedirectToPage("/Events/Index");
         }
 
-        var backToEvent = RedirectToPage("/Events/Details", new { id = eventId });
-
-        var reason = WhyNoTickets(eventInfo, User.IsCurrentMember(), DateTime.UtcNow);
-        if (reason is not null)
+        var ticketType = eventInfo.TicketTypes.FirstOrDefault(type => type.IsActive && type.TicketTypeId == ticketTypeId);
+        var reason = WhyNotAdded(eventInfo, ticketType, quantity);
+        if (reason is not null || ticketType is null)
         {
             TempData[CartMessages.ErrorKey] = reason;
-            return backToEvent;
-        }
-
-        var ticketType = eventInfo.TicketTypes.FirstOrDefault(type => type.IsActive && type.TicketTypeId == ticketTypeId);
-        if (ticketType is null)
-        {
-            TempData[CartMessages.ErrorKey] = "Choose a ticket type.";
-            return backToEvent;
-        }
-
-        if (quantity < 1)
-        {
-            TempData[CartMessages.ErrorKey] = CartMessages.PickAQuantity;
             return backToEvent;
         }
 
