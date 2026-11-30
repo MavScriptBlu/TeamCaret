@@ -1,8 +1,20 @@
 /* Product browse page (/Products). Uses the variables from site.css. */
 
+/* ---------- Merch banner ----------
+   The club finally has a real photo for the banner from the first wireframe: all the merch laid
+   out together. Kept short so the products still show without much scrolling (CAR-75). */
+.products-banner {
+    display: block;
+    width: 100%;
+    height: clamp(120px, 22vw, 220px);
+    margin-bottom: var(--s4);
+    border-radius: var(--r-sm);
+    object-fit: cover;
+    object-position: center 55%;
+}
+
 /* ---------- Header block: logo, title, tagline ----------
-   Kept compact (CAR-75) so the products show without scrolling. The big empty banner from the
-   first wireframe is gone until the club has a real photo for it. */
+   Kept compact (CAR-75) so the products show without scrolling. */
 .products-hero {
     display: flex;
     align-items: center;
@@ -152,6 +164,13 @@ a.product-card:hover {
     background: #e7e2e0;
 }
 
+    /* A real merch photo fills the whole picture spot, cropped to fit instead of squished. */
+    .product-card-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
     .product-card-image svg {
         width: 40px;
         height: 40px;
@@ -243,7 +262,8 @@ a.product-card:hover {
     background: var(--surface);
 }
 
-    .product-card.is-out .product-card-image svg {
+    .product-card.is-out .product-card-image svg,
+    .product-card.is-out .product-card-image img {
         opacity: .5;
     }
 
@@ -423,9 +443,17 @@ a.product-card:hover {
     aspect-ratio: 1;
     display: grid;
     place-items: center;
+    overflow: hidden;
     background: #e7e2e0;
     border-radius: 10px;
 }
+
+    /* The merch photo fills the square, cropped to fit. */
+    .officer-product-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
 
     .officer-product-image svg {
         width: 36px;

@@ -20,24 +20,27 @@ The create, edit and delete tests need CAR-46 (save endpoints) and CAR-38 (delet
 
 1. `git checkout Dev`, then `git pull`
 2. `task reset`, which gives an empty database (it asks before deleting)
-3. Run the API (`dotnet run` in `backend/CCOS.Api`). It creates the tables and the 5 sample products:
+3. Run the API (`dotnet run` in `backend/CCOS.Api`). It creates the tables and the 8 sample products:
    - 1 Club Hoodie ($35 / $28 member, 42 in stock)
    - 2 Club T-Shirt ($15 / $12, 30)
    - 3 Sticker Pack ($5 / $3, 0 in stock)
    - 4 Study Guide ($8 / $5, 12, category Resources)
    - 5 Old Mug ($10 / $8, 5, removed)
+   - 6 Club Notebook ($12 / $10, 20)
+   - 7 Club Tumbler ($20 / $16, 15)
+   - 8 Club Hat ($18 / $15, 25)
 4. Run the site (`dotnet run` in `frontend/CCOS.Web`, http://localhost:5275)
 5. Open DBeaver on `localhost:5432` for the database checks
 
-IDs 1–5 assume a fresh `task reset`; if a product was added earlier, its ID will be higher.
+IDs 1-8 assume a fresh `task reset`; if a product was added earlier, its ID will be higher.
 
 ## Browse and details
 
 | # | Steps | Expected | Result | Bug |
 | --- | --- | --- | --- | --- |
-| B1 | Open `/Products` | 4 products: Club Hoodie, Club T-Shirt, Sticker Pack, Study Guide. Old Mug is **not** shown. | | |
+| B1 | Open `/Products` | 7 products: Club Hoodie, Club T-Shirt, Sticker Pack, Study Guide, Club Notebook, Club Tumbler, Club Hat. Old Mug is **not** shown. Every card but Study Guide has a merch photo. | | |
 | B2 | Look at the Sticker Pack card | Greyed out with an "Out of stock" badge; the others say "In stock" | | |
-| B3 | Tick "In stock only" | Sticker Pack disappears; the other 3 stay | | |
+| B3 | Tick "In stock only" | Sticker Pack disappears; the other 6 stay | | |
 | B4 | Set Category to Resources | Only Study Guide shows | | |
 | B5 | Open `/Products/Details/1` | Club Hoodie with $35.00 and member price $28.00 | | |
 | B6 | Open `/Products/Details/5` (Old Mug, removed) | 404 Not Found, the product isn't shown | | |
