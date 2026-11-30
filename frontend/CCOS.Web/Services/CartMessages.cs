@@ -8,16 +8,16 @@ namespace CCOS.Web.Services;
 public static class CartMessages
 {
     /// <summary>TempData key for "Added to your cart" messages.</summary>
-    public const string MessageKey = "CartMessage";
+    public static string MessageKey => "CartMessage";
 
     /// <summary>TempData key for "couldn't add" messages.</summary>
-    public const string ErrorKey = "CartError";
+    public static string ErrorKey => "CartError";
 
     /// <summary>Shown when the quantity box is empty, 0 or negative.</summary>
-    public const string PickAQuantity = "Choose a quantity of 1 or more.";
+    public static string PickAQuantity => "Choose a quantity of 1 or more.";
 
     /// <summary>Shown when the API can't be reached, so stock or seats can't be checked.</summary>
-    public const string TryAgainLater = "Your cart couldn't be updated right now. Please try again later.";
+    public static string TryAgainLater => "Your cart couldn't be updated right now. Please try again later.";
 
     /// <summary>
     /// Saves the right message for what happened, for the page to show after it reloads.

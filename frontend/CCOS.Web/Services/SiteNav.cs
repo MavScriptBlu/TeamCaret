@@ -26,7 +26,7 @@ public static class SiteNav
     public const string OfficerSection = "Officers";
 
     /// <summary>Where the Cart link goes (CAR-92). The menu shows the cart's item count next to it.</summary>
-    public const string CartHref = "/Cart";
+    public static string CartHref => "/Cart";
 
     private const string IndexSuffix = "/Index";
 

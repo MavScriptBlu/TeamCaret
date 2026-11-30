@@ -11,7 +11,7 @@ namespace CCOS.Web.Services;
 public static class CartSession
 {
     /// <summary>The session key the cart is saved under.</summary>
-    public const string Key = "ccos.cart";
+    public static string Key => "ccos.cart";
 
     /// <summary>
     /// The visitor's cart. Empty when there isn't one yet, or when there's no session at all

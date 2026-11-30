@@ -197,10 +197,56 @@ public sealed class OrderRepository(AppDbContext db, TicketBookingRepository tic
         int customerId,
         bool isCurrentMember,
         IEnumerable<OrderRequestLine> lines,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken)
     {
         // ---- Check the request ----
-        // Same product twice in one request? Treat it as one line with both amounts added up.
+        List<OrderRequestLine> mergedLines = MergeAndCheckLines(lines);
+
+        // ---- Look everything up and price it ----
+        DateTime nowUtc = DateTime.UtcNow;
+        PricingResult pricing = await PriceLinesAsync(mergedLines, isCurrentMember, nowUtc, cancellationToken);
+        if (pricing.Refusal is not null)
+        {
+            return pricing.Refusal;
+        }
+
+        // ---- Hold the stock and seats, then save (all or nothing) ----
+        // A caller that already opened a transaction (an RSVP, CAR-94) keeps it, and commits or
+        // rolls back itself. Otherwise this order gets its own.
+        await using IDbContextTransaction? transaction = db.Database.CurrentTransaction is null
+            ? await db.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+
+        // Disposing the transaction without committing rolls back anything held before a refusal.
+        PlaceOrderResult? holdRefusal = await TryTakeAllStockAsync(pricing.Lines, cancellationToken)
+            ?? await TryReserveAllSeatsAsync(pricing.Lines, cancellationToken);
+        if (holdRefusal is not null)
+        {
+            return holdRefusal;
+        }
+
+        Order order = BuildOrder(customerId, pricing.Lines, nowUtc);
+        db.Orders.Add(order);
+        await db.SaveChangesAsync(cancellationToken);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        return PlaceOrderResult.Placed(order);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Place an order: the steps
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Adds up lines for the same product (same product twice in one request becomes one line) and
+    /// throws when the request is empty or has a zero or negative id or quantity.
+    /// </summary>
+    /// <param name="lines">The lines exactly as the caller sent them.</param>
+    private static List<OrderRequestLine> MergeAndCheckLines(IEnumerable<OrderRequestLine> lines)
+    {
         List<OrderRequestLine> mergedLines = lines
             .GroupBy(line => line.ProductId)
             .Select(group => new OrderRequestLine(group.Key, group.Sum(line => line.Quantity)))
@@ -216,27 +262,22 @@ public sealed class OrderRepository(AppDbContext db, TicketBookingRepository tic
             throw new ArgumentOutOfRangeException(nameof(lines), "Product ids and quantities must be positive.");
         }
 
-        // ---- Look everything up ----
-        // The Products query filter skips deactivated products, so those show up as missing here.
-        List<int> productIds = mergedLines.Select(line => line.ProductId).ToList();
-        Dictionary<int, Product> productsById = await db.Products
-            .AsNoTracking()
-            .Where(product => productIds.Contains(product.ProductId))
-            .ToDictionaryAsync(product => product.ProductId, cancellationToken);
+        return mergedLines;
+    }
 
-        // Ticket types need their event too (members-only, start time, name for messages).
-        List<int> eventIds = productsById.Values
-            .OfType<TicketType>()
-            .Where(ticketType => ticketType.EventId is not null)
-            .Select(ticketType => ticketType.EventId!.Value)
-            .Distinct()
-            .ToList();
-        Dictionary<int, Event> eventsById = await db.Events
-            .AsNoTracking()
-            .Where(@event => eventIds.Contains(@event.EventId))
-            .ToDictionaryAsync(@event => @event.EventId, cancellationToken);
-
-        DateTime nowUtc = DateTime.UtcNow;
+    /// <summary>
+    /// Looks up every product (and each ticket's event) and gives back the priced lines, or the
+    /// refusal for the first item that can't be sold: removed, not on sale, or members only.
+    /// Read only, nothing is held yet.
+    /// </summary>
+    private async Task<PricingResult> PriceLinesAsync(
+        List<OrderRequestLine> mergedLines,
+        bool isCurrentMember,
+        DateTime nowUtc,
+        CancellationToken cancellationToken)
+    {
+        Dictionary<int, Product> productsById = await LoadProductsAsync(mergedLines, cancellationToken);
+        Dictionary<int, Event> eventsById = await LoadTicketEventsAsync(productsById.Values, cancellationToken);
         List<PricedLine> pricedLines = [];
 
         foreach (OrderRequestLine line in mergedLines)
@@ -245,87 +286,148 @@ public sealed class OrderRepository(AppDbContext db, TicketBookingRepository tic
             {
                 // Say the item's name, not its raw id, so the customer knows which cart line to fix.
                 string removedMessage = await DescribeRemovedItemAsync(line.ProductId, cancellationToken);
-                return PlaceOrderResult.Unavailable(line.ProductId, removedMessage);
+                return PricingResult.Refused(PlaceOrderResult.Unavailable(line.ProductId, removedMessage));
             }
 
-            Event? ticketEvent = null;
-            if (product is TicketType ticketType)
+            TicketCheck ticketCheck = product is TicketType ticketType
+                ? CheckTicket(ticketType, eventsById, isCurrentMember, nowUtc)
+                : TicketCheck.NotATicket;
+            if (ticketCheck.Refusal is not null)
             {
-                // A ticket with no event, or for a removed or already-started event, can't be sold.
-                if (ticketType.EventId is null
-                    || !eventsById.TryGetValue(ticketType.EventId.Value, out ticketEvent)
-                    || !ticketEvent.IsActive
-                    || ticketEvent.StartsAtUtc <= nowUtc)
-                {
-                    return PlaceOrderResult.Unavailable(
-                        product.ProductId,
-                        $"Tickets for {ticketEvent?.Name ?? product.Name} aren't on sale anymore.");
-                }
-
-                // Members-only events stay members-only, even if someone types the id in by hand.
-                if (ticketEvent.MembersOnly && !isCurrentMember)
-                {
-                    return PlaceOrderResult.MembersOnlyRefused(
-                        product.ProductId,
-                        $"{ticketEvent.Name} is for current club members only.");
-                }
+                return PricingResult.Refused(ticketCheck.Refusal);
             }
 
-            pricedLines.Add(new PricedLine(product, ticketEvent, line.Quantity, PriceFor(product, isCurrentMember)));
+            pricedLines.Add(new PricedLine(product, ticketCheck.Event, line.Quantity, PriceFor(product, isCurrentMember)));
         }
 
-        // ---- Hold the stock and seats, then save (all or nothing) ----
-        // A caller that already opened a transaction (an RSVP, CAR-94) keeps it, and commits or
-        // rolls back itself. Otherwise this order gets its own.
-        await using IDbContextTransaction? transaction = db.Database.CurrentTransaction is null
-            ? await db.Database.BeginTransactionAsync(cancellationToken)
-            : null;
+        return PricingResult.Priced(pricedLines);
+    }
 
-        // Merch: take the stock down one product at a time, lowest id first, so two orders always
-        // lock products in the same order and can't block each other.
+    /// <summary>
+    /// The products on the order by id. The Products query filter skips deactivated products, so
+    /// those are just missing from the result.
+    /// </summary>
+    private Task<Dictionary<int, Product>> LoadProductsAsync(
+        List<OrderRequestLine> mergedLines,
+        CancellationToken cancellationToken)
+    {
+        List<int> productIds = mergedLines.Select(line => line.ProductId).ToList();
+        return db.Products
+            .AsNoTracking()
+            .Where(product => productIds.Contains(product.ProductId))
+            .ToDictionaryAsync(product => product.ProductId, cancellationToken);
+    }
+
+    /// <summary>
+    /// The events behind the ticket types on the order by id (members-only, start time, and the
+    /// name for messages). Merch has no event, so it's skipped.
+    /// </summary>
+    private Task<Dictionary<int, Event>> LoadTicketEventsAsync(
+        IEnumerable<Product> products,
+        CancellationToken cancellationToken)
+    {
+        List<int> eventIds = products
+            .OfType<TicketType>()
+            .Where(ticketType => ticketType.EventId is not null)
+            .Select(ticketType => ticketType.EventId!.Value)
+            .Distinct()
+            .ToList();
+
+        return db.Events
+            .AsNoTracking()
+            .Where(@event => eventIds.Contains(@event.EventId))
+            .ToDictionaryAsync(@event => @event.EventId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Checks one ticket type: its event has to exist, be active, not have started yet, and be open
+    /// to this customer. Gives back the event, or the refusal that stops the order.
+    /// </summary>
+    private static TicketCheck CheckTicket(
+        TicketType ticketType,
+        Dictionary<int, Event> eventsById,
+        bool isCurrentMember,
+        DateTime nowUtc)
+    {
+        Event? ticketEvent = null;
+
+        // A ticket with no event, or for a removed or already-started event, can't be sold.
+        if (ticketType.EventId is null
+            || !eventsById.TryGetValue(ticketType.EventId.Value, out ticketEvent)
+            || !ticketEvent.IsActive
+            || ticketEvent.StartsAtUtc <= nowUtc)
+        {
+            return TicketCheck.Refused(PlaceOrderResult.Unavailable(
+                ticketType.ProductId,
+                $"Tickets for {ticketEvent?.Name ?? ticketType.Name} aren't on sale anymore."));
+        }
+
+        // Members-only events stay members-only, even if someone types the id in by hand.
+        if (ticketEvent.MembersOnly && !isCurrentMember)
+        {
+            return TicketCheck.Refused(PlaceOrderResult.MembersOnlyRefused(
+                ticketType.ProductId,
+                $"{ticketEvent.Name} is for current club members only."));
+        }
+
+        return TicketCheck.Allowed(ticketEvent);
+    }
+
+    /// <summary>
+    /// Takes the merch stock down one product at a time, lowest id first, so two orders always lock
+    /// products in the same order and can't block each other. Null when it all fit, otherwise the
+    /// refusal for the first product that ran short. Run it inside the order's transaction.
+    /// </summary>
+    private async Task<PlaceOrderResult?> TryTakeAllStockAsync(
+        List<PricedLine> pricedLines,
+        CancellationToken cancellationToken)
+    {
         foreach (PricedLine merchLine in pricedLines.Where(line => line.Event is null).OrderBy(line => line.Product.ProductId))
         {
             bool reserved = await TryTakeStockAsync(merchLine.Product.ProductId, merchLine.Quantity, cancellationToken);
             if (!reserved)
             {
-                // Disposing the transaction without committing rolls back any stock taken above.
                 return PlaceOrderResult.Unavailable(
                     merchLine.Product.ProductId,
                     $"{merchLine.Product.Name} doesn't have {merchLine.Quantity} left in stock.");
             }
         }
 
-        // Tickets: one UPDATE holds the seats for every event on the order, or none of them.
+        return null;
+    }
+
+    /// <summary>
+    /// Holds the seats for every event on the order with one UPDATE, or none of them. Null when
+    /// there's room (or no tickets at all), otherwise the refusal naming the sold-out ticket line.
+    /// Run it inside the order's transaction.
+    /// </summary>
+    private async Task<PlaceOrderResult?> TryReserveAllSeatsAsync(
+        List<PricedLine> pricedLines,
+        CancellationToken cancellationToken)
+    {
         List<EventTicketReservation> seatRequests = pricedLines
             .Where(line => line.Event is not null)
             .Select(line => new EventTicketReservation(line.Event!.EventId, line.Quantity))
             .ToList();
 
-        if (seatRequests.Count > 0)
+        if (seatRequests.Count == 0)
         {
-            try
-            {
-                await ticketBookings.ReserveTicketsForOrderAsync(seatRequests, cancellationToken);
-            }
-            catch (SoldOutException soldOut)
-            {
-                // Name the ticket line for that event so the customer knows which one to fix.
-                PricedLine soldOutLine = pricedLines.First(line => line.Event?.EventId == soldOut.EventId);
-                return PlaceOrderResult.Unavailable(
-                    soldOutLine.Product.ProductId,
-                    $"{soldOutLine.Event!.Name} doesn't have enough seats left for this order.");
-            }
+            return null;
         }
 
-        Order order = BuildOrder(customerId, pricedLines, nowUtc);
-        db.Orders.Add(order);
-        await db.SaveChangesAsync(cancellationToken);
-        if (transaction is not null)
+        try
         {
-            await transaction.CommitAsync(cancellationToken);
+            await ticketBookings.ReserveTicketsForOrderAsync(seatRequests, cancellationToken);
+            return null;
         }
-
-        return PlaceOrderResult.Placed(order);
+        catch (SoldOutException soldOut)
+        {
+            // Name the ticket line for that event so the customer knows which one to fix.
+            PricedLine soldOutLine = pricedLines.First(line => line.Event?.EventId == soldOut.EventId);
+            return PlaceOrderResult.Unavailable(
+                soldOutLine.Product.ProductId,
+                $"{soldOutLine.Event!.Name} doesn't have enough seats left for this order.");
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -434,6 +536,29 @@ public sealed class OrderRepository(AppDbContext db, TicketBookingRepository tic
 
     /// <summary>One checked line: what it is, its event for tickets, how many, and the price per item.</summary>
     private sealed record PricedLine(Product Product, Event? Event, int Quantity, decimal UnitPrice);
+
+    /// <summary>What pricing the order gave back: every line priced, or the refusal that stops it.</summary>
+    private sealed record PricingResult(List<PricedLine> Lines, PlaceOrderResult? Refusal)
+    {
+        /// <summary>Every line checked out, here they are with their prices.</summary>
+        public static PricingResult Priced(List<PricedLine> lines) => new(lines, null);
+
+        /// <summary>One item can't be sold, so the order stops here.</summary>
+        public static PricingResult Refused(PlaceOrderResult refusal) => new([], refusal);
+    }
+
+    /// <summary>What checking one line as a ticket gave back: its event, or the refusal that stops the order.</summary>
+    private sealed record TicketCheck(Event? Event, PlaceOrderResult? Refusal)
+    {
+        /// <summary>Merch: no event to check, nothing to refuse.</summary>
+        public static TicketCheck NotATicket { get; } = new(null, null);
+
+        /// <summary>The ticket can be sold, and this is its event.</summary>
+        public static TicketCheck Allowed(Event ticketEvent) => new(ticketEvent, null);
+
+        /// <summary>The ticket can't be sold to this customer right now.</summary>
+        public static TicketCheck Refused(PlaceOrderResult refusal) => new(null, refusal);
+    }
 }
 
 public enum OrderStatusChangeOutcome

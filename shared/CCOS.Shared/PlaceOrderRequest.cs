@@ -11,11 +11,14 @@ namespace CCOS.Shared;
 public record PlaceOrderRequest(
     [Required(ErrorMessage = "Add at least one item to the order.")]
     [MinLength(1, ErrorMessage = "Add at least one item to the order.")]
-    [MaxLength(PlaceOrderRequest.MaxLines, ErrorMessage = "An order can have at most 50 lines.")]
+    [MaxLength(PlaceOrderRequest.MaxLinesLimit, ErrorMessage = "An order can have at most 50 lines.")]
     IReadOnlyList<OrderLineRequest> Lines)
 {
+    // The attribute above needs a real constant, so the number lives here and stays private.
+    private const int MaxLinesLimit = 50;
+
     /// <summary>The most lines one order can have. A real cart never gets close; this just stops junk requests.</summary>
-    public const int MaxLines = 50;
+    public static int MaxLines => MaxLinesLimit;
 }
 
 /// <summary>
@@ -28,9 +31,12 @@ public record OrderLineRequest(
     [Range(1, int.MaxValue, ErrorMessage = "Pick a product or ticket for every line.")]
     int ProductId,
 
-    [Range(1, OrderLineRequest.MaxQuantity, ErrorMessage = "Quantity must be from 1 to 100.")]
+    [Range(1, OrderLineRequest.MaxQuantityLimit, ErrorMessage = "Quantity must be from 1 to 100.")]
     int Quantity)
 {
-    /// <summary>The most of one thing a single line can ask for.</summary>
-    public const int MaxQuantity = 100;
+    // The attribute above needs a real constant, so the number lives here and stays private.
+    private const int MaxQuantityLimit = 100;
+
+    /// <summary>The most of one thing a single line can ask for. The API and the cart both stop here.</summary>
+    public static int MaxQuantity => MaxQuantityLimit;
 }

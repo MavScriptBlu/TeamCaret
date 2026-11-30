@@ -11,6 +11,12 @@ Database and design decisions, newest first.
 - Photos were shrunk from about 5.6 MB total to about 670 KB (JPEG, 800-1600px wide) and live in `wwwroot/Images/Merch/`.
 - Sample data: added Club Notebook, Club Tumbler and Club Hat (all Swag) after Old Mug, so IDs 1-5 don't move. Their prices are sample numbers. Seeding only runs on an empty database, so run `task reset` to see them locally. The QA checklist (CAR-15) now lists 8 sample products.
 - Tests: `ProductPhotosTests` checks every sample product gets its photo, "Sweatshirt" gets the hoodie and not the shirt, case doesn't matter, "Chatbot" doesn't count as a hat, unmatched names get nothing, and every photo file is really in `wwwroot`.
+## 2026-11-29 · Codacy cleanup for the cart and checkout (Dev to main)
+
+- The Dev to main merge (#231) showed Codacy issues in the CAR-92/CAR-93 cart code that came before the stricter rules. Cleaned up without changing what anyone sees:
+  - `CartMessages`, `CartSession.Key` and `SiteNav.CartHref` are static read-only properties instead of public constants.
+  - `cart.css` and `site.css` use `rgb()` instead of hex colors. The class names are kebab-case: `cart-flash--error` became `cart-flash-error` and `cart-button--quiet` became `cart-button-quiet` (pages updated), and the price tag's `price-tag--large` and `price-tag-amount--member` became `price-tag-large` and `price-tag-amount-member` (CAR-78). No class in the site's own CSS uses `--` anymore. Media queries use range notation (`width <= 900px`), and no rule packs several declarations on one line.
+  - The ticket Add to cart handler on the event page is smaller. It uses the same event load as RSVP, and the "why not" checks moved into `WhyNotAdded`.
 
 ## 2026-11-29 · CAR-97 Officer event attendees
 
