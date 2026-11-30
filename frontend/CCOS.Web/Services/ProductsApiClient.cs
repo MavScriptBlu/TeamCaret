@@ -90,7 +90,7 @@ public sealed class ProductsApiClient(HttpClient http)
         byte[] content,
         string fileName,
         string contentType,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken)
     {
         using MultipartFormDataContent form = new();
         ByteArrayContent filePart = new(content);
@@ -106,7 +106,7 @@ public sealed class ProductsApiClient(HttpClient http)
     /// A product's uploaded photo from GET /api/products/{id}/photo, or null when it has none.
     /// </summary>
     /// <param name="productId">The product the photo belongs to.</param>
-    public async Task<ProductPhotoFile?> GetPhotoAsync(int productId, CancellationToken cancellationToken = default)
+    public async Task<ProductPhotoFile?> GetPhotoAsync(int productId, CancellationToken cancellationToken)
     {
         using HttpResponseMessage response = await http.GetAsync($"api/products/{productId}/photo", cancellationToken);
         if (response.StatusCode == HttpStatusCode.NotFound)

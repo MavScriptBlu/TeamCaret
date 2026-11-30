@@ -21,6 +21,11 @@ public class ProductsController(
     ProductImageRepository productImages,
     IAuthorizationService authorization) : ControllerBase
 {
+    // The photo upload limit: 5 MB (ProductPhotoRules.MaxBytes) plus a little room for the form
+    // wrapping, so an oversized photo gets our friendly message instead of the server cutting
+    // the request off. Attributes need a fixed number, so it's spelled out here.
+    private const int PhotoRequestLimitBytes = (5 * 1024 * 1024) + (64 * 1024);
+
     /// <summary>
     /// GET /api/products: active merchandise for browsing.
     /// GET /api/products?includeInactive=true: all merchandise for the officer product list,
@@ -101,12 +106,11 @@ public class ProductsController(
     /// </summary>
     [HttpPut("{id:int}/photo")]
     [Authorize(Policy = ClubPolicies.Officer)]
-    // A little room over 5 MB for the form wrapping, so an oversized photo gets our friendly
-    // message instead of the server cutting the request off.
-    [RequestSizeLimit(ProductPhotoRules.MaxBytes + (64 * 1024))]
+    [RequestSizeLimit(PhotoRequestLimitBytes)]
     public async Task<IActionResult> UploadPhoto(
         int id,
-        [FromForm(Name = ProductPhotoRules.FormFieldName)] IFormFile? photo,
+        // The parameter name is the form field name, "photo" (ProductPhotoRules.FormFieldName).
+        [FromForm] IFormFile? photo,
         CancellationToken cancellationToken)
     {
         // No file in the form at all.

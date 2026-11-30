@@ -12,7 +12,7 @@ namespace CCOS.Web.Pages.Officer.Products;
 public sealed record ProductPhotoUpload(byte[] Content, string FileName, string ContentType)
 {
     /// <summary>The form field the photo error shows under, matching asp-for="Photo" in _ProductForm.</summary>
-    public const string FieldKey = $"{nameof(CreateModel.Input)}.{nameof(ProductInput.Photo)}";
+    public static string FieldKey { get; } = $"{nameof(CreateModel.Input)}.{nameof(ProductInput.Photo)}";
 
     /// <summary>
     /// Checks the picked photo with the same rules the API uses, so a bad file gets its message

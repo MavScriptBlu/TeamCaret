@@ -9,19 +9,19 @@ namespace CCOS.Shared;
 public static class ProductPhotoRules
 {
     /// <summary>The biggest photo we take: 5 MB, which fits a normal phone picture.</summary>
-    public const int MaxBytes = 5 * 1024 * 1024;
+    public static int MaxBytes { get; } = 5 * 1024 * 1024;
 
     /// <summary>The form field name the API expects the file under.</summary>
-    public const string FormFieldName = "photo";
+    public static string FormFieldName { get; } = "photo";
 
     /// <summary>What an officer sees when the file is too big.</summary>
-    public const string TooBigMessage = "The photo is too big. Pick one that's 5 MB or smaller.";
+    public static string TooBigMessage { get; } = "The photo is too big. Pick one that's 5 MB or smaller.";
 
     /// <summary>What an officer sees when the file isn't a JPEG, PNG or WebP picture.</summary>
-    public const string WrongTypeMessage = "That file isn't a JPEG, PNG or WebP picture. Pick a photo file.";
+    public static string WrongTypeMessage { get; } = "That file isn't a JPEG, PNG or WebP picture. Pick a photo file.";
 
     /// <summary>What an officer sees when the upload is empty.</summary>
-    public const string EmptyMessage = "The photo file is empty. Pick a photo file.";
+    public static string EmptyMessage { get; } = "The photo file is empty. Pick a photo file.";
 
     // ---------- File signatures ----------
     // Every picture format starts with its own "signature" bytes. These are the ones we take.

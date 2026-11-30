@@ -184,7 +184,7 @@ public class EditModel(ProductsApiClient productsApi, ILogger<EditModel> logger)
     }
 
     /// <summary>Shown under the photo box when the details saved but the photo didn't.</summary>
-    public const string PhotoNotSavedMessage = "Your other changes were saved, but the photo didn't upload. Pick the photo and save again.";
+    public static string PhotoNotSavedMessage { get; } = "Your other changes were saved, but the photo didn't upload. Pick the photo and save again.";
 
     /// <summary>
     /// Marks the page as "product not found" and returns it with a 404 status.

@@ -15,7 +15,7 @@ public sealed class ProductImageRepository(AppDbContext db)
     /// The uploaded photo for a product, or null when it doesn't have one.
     /// </summary>
     /// <param name="productId">The product to look up.</param>
-    public Task<ProductImage?> FindAsync(int productId, CancellationToken cancellationToken = default)
+    public Task<ProductImage?> FindAsync(int productId, CancellationToken cancellationToken)
     {
         return db.ProductImages.AsNoTracking()
             .FirstOrDefaultAsync(image => image.ProductId == productId, cancellationToken);
@@ -28,7 +28,7 @@ public sealed class ProductImageRepository(AppDbContext db)
     /// <param name="productIds">The products on the page being built.</param>
     public async Task<IReadOnlyDictionary<int, DateTime>> ListUpdatedTimesAsync(
         IReadOnlyCollection<int> productIds,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken)
     {
         // Nothing to look up, so skip the trip to the database.
         if (productIds.Count == 0)
@@ -52,7 +52,7 @@ public sealed class ProductImageRepository(AppDbContext db)
         int productId,
         byte[] content,
         string contentType,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken)
     {
         // Officers can give a removed product a photo too, so look past the IsActive filter.
         bool productExists = await db.Products
