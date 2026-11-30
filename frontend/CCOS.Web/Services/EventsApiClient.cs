@@ -45,7 +45,12 @@ public sealed class EventsApiClient(HttpClient http)
     /// The attendee list for an event in any state from GET /api/events/officer/{id}/attendees,
     /// or null when there's no event with that id.
     /// </summary>
-    public async Task<EventAttendeesDto?> GetAttendeesForOfficerAsync(int eventId, CancellationToken cancellationToken = default)
+    public Task<EventAttendeesDto?> GetAttendeesForOfficerAsync(int eventId) =>
+        GetAttendeesForOfficerAsync(eventId, CancellationToken.None);
+
+    public async Task<EventAttendeesDto?> GetAttendeesForOfficerAsync(
+        int eventId,
+        CancellationToken cancellationToken)
     {
         using var response = await http.GetAsync($"api/events/officer/{eventId}/attendees", cancellationToken);
         if (response.StatusCode == HttpStatusCode.NotFound)

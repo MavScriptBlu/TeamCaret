@@ -8,9 +8,12 @@ namespace CCOS.Repositories;
 /// <summary>Reads live attendee rows and counts for officer event pages.</summary>
 public sealed class EventAttendeeRepository(AppDbContext db)
 {
+    public Task<IReadOnlyList<EventAttendeeDto>> ListForEventAsync(int eventId) =>
+        ListForEventAsync(eventId, CancellationToken.None);
+
     public async Task<IReadOnlyList<EventAttendeeDto>> ListForEventAsync(
         int eventId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken)
     {
         return await GoingRegistrations()
             .Where(registration => registration.EventId == eventId)
@@ -27,9 +30,15 @@ public sealed class EventAttendeeRepository(AppDbContext db)
     /// <summary>
     /// Counts the number of live ticket registrations for each event.
     /// </summary>
-    /// <param name="cancellationToken"></param>
+    public Task<IReadOnlyDictionary<int, int>> CountGoingByEventAsync() =>
+        CountGoingByEventAsync(CancellationToken.None);
+
+    /// <summary>
+    /// Counts the number of live ticket registrations for each event.
+    /// </summary>
+    /// <param name="cancellationToken">Lets the caller cancel the database query.</param>
     public async Task<IReadOnlyDictionary<int, int>> CountGoingByEventAsync(
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken)
     {
         var counts = await GoingRegistrations()
             .GroupBy(registration => registration.EventId)
