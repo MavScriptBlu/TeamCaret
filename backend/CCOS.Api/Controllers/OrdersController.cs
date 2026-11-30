@@ -196,6 +196,7 @@ public class OrdersController(
                 line.UnitPrice * line.Quantity)
             {
                 CanceledTickets = line.TicketRegistrations.Count(registration => registration.Status == RegistrationStatus.Canceled),
+                EventName = EventNameFor(line),
             })
             .ToList());
 
@@ -218,7 +219,10 @@ public class OrdersController(
                     line.ProductNameSnapshot,
                     line.Quantity,
                     line.UnitPrice,
-                    line.UnitPrice * line.Quantity))
+                    line.UnitPrice * line.Quantity)
+                {
+                    EventName = EventNameFor(line),
+                })
                 .ToList(),
             order.TotalAmount,
             order.Status,
@@ -233,4 +237,7 @@ public class OrdersController(
 
     /// <summary>The event a ticket line is for, or null for merch.</summary>
     private static int? EventIdFor(OrderLine line) => line.TicketRegistrations.FirstOrDefault()?.EventId;
+
+    /// <summary>The event name for a ticket line, or null for merch.</summary>
+    private static string? EventNameFor(OrderLine line) => line.TicketRegistrations.FirstOrDefault()?.Event?.Name;
 }

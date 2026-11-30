@@ -39,4 +39,7 @@ public record OrderLineDto(
     /// 0 for merch. The order itself isn't canceled while merch on it still counts.
     /// </summary>
     public int CanceledTickets { get; init; }
+
+    /// <summary>The event name for ticket lines. Null for merchandise.</summary>
+    public string? EventName { get; init; }
 }

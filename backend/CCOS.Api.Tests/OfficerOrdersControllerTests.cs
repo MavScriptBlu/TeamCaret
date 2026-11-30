@@ -90,8 +90,9 @@ public sealed class OfficerOrdersControllerTests : IClassFixture<WebApplicationF
         Assert.Equal(50m, order.TotalAmount);
         Assert.Equal(OrderStatuses.Pending, order.Status);
         Assert.Contains(order.Items, item => item.ProductName == "Saved shirt"
-            && item.Quantity == 3 && item.UnitPrice == 10m && item.LineTotal == 30m);
+            && item.EventName is null && item.Quantity == 3 && item.UnitPrice == 10m && item.LineTotal == 30m);
         Assert.Contains(order.Items, item => item.ProductName == "Saved admission"
+            && item.EventName == "Officer orders test event"
             && item.Quantity == 2 && item.UnitPrice == 10m && item.LineTotal == 20m);
 
         List<OfficerOrderDto>? paidOrders = await _officerClient.GetFromJsonAsync<List<OfficerOrderDto>>("/api/orders?status=Paid");

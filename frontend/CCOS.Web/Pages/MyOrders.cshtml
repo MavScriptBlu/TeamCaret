@@ -1,5 +1,6 @@
 @page
 @model MyOrdersModel
+@using CCOS.Web.Services
 @*
     My orders (CAR-95): upcoming RSVPs and tickets first, then every order, newest first.
 *@
@@ -70,7 +71,7 @@
                             {
                                 <li>
                                     <span class="order-item-name">
-                                        @item.Quantity × @item.Name
+                                        @item.Quantity × @OrderLineDisplay.FormatName(item.Name, item.EventName)
                                         @if (item.IsTicket)
                                         {
                                             <span class="order-item-tag">Event ticket</span>
