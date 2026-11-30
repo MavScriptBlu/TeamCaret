@@ -405,6 +405,7 @@
     .cart-line-info { grid-area: info; }
     .cart-line-qty { grid-area: qty; }
     .cart-line-total { grid-area: total; }
+
     .cart-line-remove {
         grid-area: remove;
         justify-self: start;
