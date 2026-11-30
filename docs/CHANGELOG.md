@@ -2,6 +2,13 @@
 
 Database and design decisions, newest first.
 
+## 2026-11-30 · CAR-107 Checkout never orders a quantity the buyer didn't see
+
+- Found in the Sprint 6 walkthrough: when an officer lowered stock while a buyer was checking out with the max, the order could go through at the lower quantity without the buyer noticing.
+- Place order now sends back the quantities the checkout page showed (`Seen`). If the cart doesn't match them anymore (lowered in another tab, or when the cart was checked again), nothing is ordered and the page shows the cart again with "Your cart changed since you last looked". The check before ordering that lowers the cart and stops still runs too.
+- A line that was lowered is marked on the checkout page itself ("Changed from 12 to 5: that's all that's left."), not only in the note at the top (`CartLine.LoweredFrom`).
+- Tests: a lowered line is marked, and Place order with quantities the page didn't show is shown again instead of ordered.
+
 ## 2026-11-29 · Merch photos
 
 - The store finally has real Cyber Cougars merch photos instead of the gray placeholder icon: hoodie, logo close up, stickers, notebook, tumbler and hat. They show on the product cards (Merch and Search), the product page and the officer product list.

@@ -56,6 +56,14 @@ public class CheckoutModel(
     /// <summary>The key of the cart line that stopped the order (sold out, members only), so the page can mark it.</summary>
     public string? ProblemKey { get; private set; }
 
+    /// <summary>
+    /// The quantities the checkout page showed, by cart line key, sent back with Place order
+    /// (CAR-107). If the cart no longer matches them, the order isn't placed and the page shows the
+    /// cart again, so nobody orders a quantity they didn't see. Empty when the form didn't send them.
+    /// </summary>
+    [BindProperty]
+    public Dictionary<string, int> Seen { get; set; } = [];
+
     /// <summary>True when the cart couldn't be loaded, so there's nothing to show or place.</summary>
     public bool LoadFailed { get; private set; }
 
@@ -105,7 +113,7 @@ public class CheckoutModel(
             return RedirectToPage("/Cart");
         }
 
-        if (loaded.Changed)
+        if (loaded.Changed || !MatchesWhatWasShown())
         {
             ErrorMessage = CartChanged;
             return Page();
@@ -120,6 +128,12 @@ public class CheckoutModel(
 
         return Answer(response, cart);
     }
+
+    // True when the cart's lines and quantities are the ones the page showed (or the page sent none).
+    private bool MatchesWhatWasShown() =>
+        Seen.Count == 0
+        || (Seen.Count == Lines.Count
+            && Lines.All(line => Seen.TryGetValue(line.Key, out var shown) && shown == line.Quantity));
 
     // Sends the cart's ids and quantities to the order API. Null when the API couldn't be reached.
     private async Task<PlaceOrderResponse?> SendOrderAsync(Cart cart, CancellationToken cancellationToken)
