@@ -78,7 +78,7 @@ else
 							<p class="venue-fact"><strong>Customer:</strong> @(string.IsNullOrWhiteSpace(order.CustomerName) ? "Unknown customer" : order.CustomerName)</p>
 							<p class="venue-fact"><strong>Placed:</strong> @IndexModel.FormatOrderDate(order.OrderDateUtc) (Central time)</p>
 							<div class="order-items">
-								<h3>Items</h3>
+								<h3>Items:</h3>
 								<ul>
 									@foreach (var item in order.Items)
 									{
