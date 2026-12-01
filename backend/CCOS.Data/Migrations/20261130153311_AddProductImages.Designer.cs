@@ -441,7 +441,7 @@ namespace CCOS.Data.Migrations
                         .HasColumnType("character varying(50)");
 
                     b.Property<DateTime>("UpdatedAtUtc")
-                        .HasColumnType("timestamp(0) with time zone");
+                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("ProductId");
 

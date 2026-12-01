@@ -18,7 +18,7 @@ namespace CCOS.Data.Migrations
                     ProductId = table.Column<int>(type: "integer", nullable: false),
                     Content = table.Column<byte[]>(type: "bytea", nullable: false),
                     ContentType = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
-                    UpdatedAtUtc = table.Column<DateTime>(type: "timestamp(0) with time zone", nullable: false)
+                    UpdatedAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {

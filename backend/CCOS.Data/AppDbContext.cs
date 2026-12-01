@@ -52,6 +52,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         // tests) does not understand that type name, so it gets null and picks its own column type.
         var timestampColumnType = Database.IsNpgsql() ? "timestamp(0) with time zone" : null;
 
+        // Photo upload times keep microseconds instead of whole seconds. The website uses this time as the
+        // photo link's version, so two uploads in the same second still need different times.
+        string? preciseTimestampColumnType = Database.IsNpgsql() ? "timestamp with time zone" : null;
+
         // ---- Products ----
         // Merchandise and ticket types live in ONE table. A "ProductType" column says which kind
         // each row is: "Item" for merchandise, "Ticket" for a TicketType.
@@ -101,7 +105,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             entity.Property(image => image.Content).IsRequired();
             entity.Property(image => image.ContentType).HasMaxLength(50).IsRequired();
             entity.Property(image => image.UpdatedAtUtc)
-                .HasColumnType(timestampColumnType)
+                .HasColumnType(preciseTimestampColumnType)
                 .HasConversion<UtcDateTimeConverter>();
 
             entity.HasOne<Product>()

@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using CCOS.Data;
 using CCOS.Data.Entities;
+using CCOS.Repositories;
 using CCOS.Shared;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -112,6 +113,27 @@ public sealed class ProductPhotoApiTests : IClassFixture<WebApplicationFactory<P
         using IServiceScope scope = _factory.Services.CreateScope();
         AppDbContext database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         Assert.Equal(1, await database.ProductImages.CountAsync(image => image.ProductId == _activeProductId));
+    }
+
+    [Fact]
+    public async Task UploadPhoto_TwiceInARow_GetsANewVersionTimeEachTime()
+    {
+        // The website's photo link uses this time as its version and browsers cache it for days,
+        // so a quick second upload must never reuse the first upload's time.
+        using IServiceScope scope = _factory.Services.CreateScope();
+        ProductImageRepository images = scope.ServiceProvider.GetRequiredService<ProductImageRepository>();
+
+        ProductImage? first = await images.SaveAsync(_activeProductId, JpegBytes, "image/jpeg", CancellationToken.None);
+        DateTime firstTime = first!.UpdatedAtUtc;
+        ProductImage? second = await images.SaveAsync(_activeProductId, PngBytes, "image/png", CancellationToken.None);
+
+        Assert.True(second!.UpdatedAtUtc > firstTime);
+
+        // The time read back from the database matches what the save handed back.
+        AppDbContext database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        ProductImage saved = await database.ProductImages.AsNoTracking()
+            .SingleAsync(image => image.ProductId == _activeProductId);
+        Assert.Equal(second.UpdatedAtUtc, saved.UpdatedAtUtc);
     }
 
     [Fact]

@@ -76,12 +76,33 @@ public sealed class ProductImageRepository(AppDbContext db)
 
         image.Content = content;
         image.ContentType = contentType;
-        // PostgreSQL keeps whole seconds, so drop the fraction here too. That way the time we hand
-        // back matches what's saved, and the website's photo link stays the same between page loads.
-        DateTime now = DateTime.UtcNow;
-        image.UpdatedAtUtc = new DateTime(now.Ticks - (now.Ticks % TimeSpan.TicksPerSecond), DateTimeKind.Utc);
+        image.UpdatedAtUtc = NextVersionTime(image.UpdatedAtUtc);
 
         await db.SaveChangesAsync(cancellationToken);
         return image;
+    }
+
+    /// <summary>
+    /// Picks the upload time for a new save. The website puts this time in the photo link and
+    /// browsers cache that link for days, so every save has to get a later time than the last one,
+    /// even when an officer replaces a photo twice in a row.
+    /// </summary>
+    /// <param name="previousTime">The last save's time, or DateTime.MinValue for a first photo.</param>
+    private static DateTime NextVersionTime(DateTime previousTime)
+    {
+        // PostgreSQL keeps microseconds, so drop anything smaller. That way the time we hand
+        // back matches what's saved, and the photo link stays the same between page loads.
+        long ticksPerMicrosecond = TimeSpan.TicksPerMillisecond / 1000;
+        DateTime now = DateTime.UtcNow;
+        DateTime trimmedNow = new DateTime(now.Ticks - (now.Ticks % ticksPerMicrosecond), DateTimeKind.Utc);
+
+        // Clock didn't move past the last save (same microsecond, or the clock stepped back),
+        // so nudge one microsecond past the old time instead of reusing it.
+        if (trimmedNow <= previousTime)
+        {
+            return new DateTime(previousTime.Ticks + ticksPerMicrosecond, DateTimeKind.Utc);
+        }
+
+        return trimmedNow;
     }
 }
