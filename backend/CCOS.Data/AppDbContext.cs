@@ -15,8 +15,30 @@ namespace CCOS.Data;
 /// It's an IdentityDbContext, so ASP.NET Core Identity's login tables (AspNetUsers and friends)
 /// live in the same database and migration history (docs/CAR-52_Login_Approach.md).
 /// </summary>
-public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbContext<AppUser>(options)
+public class AppDbContext : IdentityDbContext<AppUser>
 {
+    // Longest name saved for who removed something or changed an order (CAR-122).
+    private const int ActorNameMaxLength = 100;
+
+    // Who is making the change, when the app knows (CAR-122). Null for sample data and most tests.
+    private readonly IActorName? actor;
+
+    /// <summary>A context that doesn't know who is making changes (sample data, tests).</summary>
+    /// <param name="options">The database settings.</param>
+    public AppDbContext(DbContextOptions<AppDbContext> options)
+        : this(options, null)
+    {
+    }
+
+    /// <summary>A context that records who removed something or changed an order (CAR-122).</summary>
+    /// <param name="options">The database settings.</param>
+    /// <param name="actor">Who is making the change: in the API, the signed-in officer or member.</param>
+    public AppDbContext(DbContextOptions<AppDbContext> options, IActorName? actor)
+        : base(options)
+    {
+        this.actor = actor;
+    }
+
     // Products and TicketTypes share one table (see the Product setup below).
     public DbSet<Product> Products => Set<Product>();
     public DbSet<TicketType> TicketTypes => Set<TicketType>();
@@ -60,6 +82,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             entity.Property<string>("ProductType")
                 .HasMaxLength(10)
                 .HasDefaultValue("Item");
+            entity.Property(product => product.RemovedByName).HasMaxLength(ActorNameMaxLength);
+            entity.Property(product => product.RemovedAtUtc).HasColumnType(timestampColumnType);
 
             // The database itself refuses bad data, even if the app has a bug.
             entity.ToTable("Products", table =>
@@ -117,6 +141,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             entity.Property(order => order.Status).HasMaxLength(20).HasDefaultValue("Pending");
             entity.Property(order => order.OrderDate).HasDefaultValueSql("now()");
             entity.Property(order => order.TotalAmount).HasPrecision(10, 2);
+            entity.Property(order => order.StatusChangedByName).HasMaxLength(ActorNameMaxLength);
+            entity.Property(order => order.StatusChangedAtUtc).HasColumnType(timestampColumnType);
 
             // PostgreSQL's xmin detects stale officer updates; SQLite uses a normal test token.
             if (Database.IsNpgsql())
@@ -177,6 +203,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             entity.HasKey(venue => venue.VenueId);
             entity.Property(venue => venue.Name).HasMaxLength(100).IsRequired();
             entity.Property(venue => venue.IsActive).HasDefaultValue(true).HasSentinel(true);
+            entity.Property(venue => venue.RemovedByName).HasMaxLength(ActorNameMaxLength);
+            entity.Property(venue => venue.RemovedAtUtc).HasColumnType(timestampColumnType);
 
             // No two venues can share a name.
             entity.HasIndex(venue => venue.Name)
@@ -220,6 +248,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             entity.Property(@event => @event.Description).HasMaxLength(500);
 
             // Times are stored as UTC. The converter marks them as UTC when they are read back.
+            entity.Property(@event => @event.RemovedByName).HasMaxLength(ActorNameMaxLength);
+            entity.Property(@event => @event.RemovedAtUtc).HasColumnType(timestampColumnType);
             entity.Property(@event => @event.StartsAtUtc)
                 .HasColumnType(timestampColumnType)
                 .HasConversion<UtcDateTimeConverter>();
@@ -407,4 +437,67 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             foreignKey.DeleteBehavior = DeleteBehavior.Restrict;
         }
     }
+
+    /// <inheritdoc />
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        RecordWhoDidIt();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    /// <inheritdoc />
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        RecordWhoDidIt();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    /// <summary>
+    /// CAR-122: before saving, notes who removed or restored a product, event or venue, and who
+    /// changed an order's status, and when. Doing it here catches every way those change (Remove,
+    /// Edit with "in the list" turned off, Restore, officer status buttons, a member's RSVP cancel)
+    /// without each repository having to remember.
+    /// </summary>
+    private void RecordWhoDidIt()
+    {
+        DateTime now = DateTime.UtcNow;
+        string? name = actor?.Name;
+        if (name is { Length: > ActorNameMaxLength })
+        {
+            name = name[..ActorNameMaxLength];
+        }
+
+        foreach (var entry in ChangeTracker.Entries().Where(candidate => candidate.State == EntityState.Modified))
+        {
+            if (entry.Entity is IRemovable removable)
+            {
+                RecordRemoval(entry.Property(nameof(IRemovable.IsActive)), removable, name, now);
+            }
+            else if (entry.Entity is Order order && StatusChanged(entry.Property(nameof(Order.Status))))
+            {
+                order.StatusChangedByName = name;
+                order.StatusChangedAtUtc = now;
+            }
+        }
+    }
+
+    // Removed: save who and when. Restored: clear them.
+    private static void RecordRemoval(
+        Microsoft.EntityFrameworkCore.ChangeTracking.PropertyEntry isActive,
+        IRemovable removable,
+        string? name,
+        DateTime now)
+    {
+        if (!isActive.IsModified || Equals(isActive.OriginalValue, isActive.CurrentValue))
+        {
+            return;
+        }
+
+        bool removed = !removable.IsActive;
+        removable.RemovedByName = removed ? name : null;
+        removable.RemovedAtUtc = removed ? now : null;
+    }
+
+    private static bool StatusChanged(Microsoft.EntityFrameworkCore.ChangeTracking.PropertyEntry status) =>
+        status.IsModified && !Equals(status.OriginalValue, status.CurrentValue);
 }

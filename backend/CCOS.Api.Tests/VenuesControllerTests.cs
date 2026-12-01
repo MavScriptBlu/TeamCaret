@@ -349,6 +349,10 @@ public class VenuesControllerTests : IClassFixture<WebApplicationFactory<Program
         var venue = await _client.GetFromJsonAsync<VenueDetailDto>($"/api/venues/{_mainVenueId}");
         Assert.NotNull(venue);
         Assert.False(venue.IsActive);
+
+        // CAR-122: who removed it, and when.
+        Assert.Equal("Test Officer", venue.RemovedByName);
+        Assert.NotNull(venue.RemovedAtUtc);
     }
 
     [Fact]

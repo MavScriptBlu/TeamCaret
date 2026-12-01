@@ -164,5 +164,9 @@ public class ProductsController(ProductRepository products, IAuthorizationServic
         product.Price,
         includeMemberPrice ? product.MemberPrice : null,
         product.StockQuantity,
-        product.IsActive);
+        product.IsActive)
+    {
+        RemovedByName = product.RemovedByName,
+        RemovedAtUtc = product.RemovedAtUtc,
+    };
 }

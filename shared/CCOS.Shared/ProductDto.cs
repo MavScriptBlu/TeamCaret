@@ -16,4 +16,11 @@ public record ProductDto(
     decimal Price,
     decimal? MemberPrice,
     int StockQuantity,
-    bool IsActive);
+    bool IsActive)
+{
+    /// <summary>Who removed it, as their name was then (CAR-122). Null while it's in the list.</summary>
+    public string? RemovedByName { get; init; }
+
+    /// <summary>When it was removed, in UTC (CAR-122). Null while it's in the list.</summary>
+    public DateTime? RemovedAtUtc { get; init; }
+}

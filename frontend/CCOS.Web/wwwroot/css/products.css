@@ -615,6 +615,17 @@ a.product-card:hover {
 
 /* "Removed" notice on officer products, events and venues. It sits in its own row across
    the top of the details, so it never covers them (CAR-81). */
+/* CAR-122: who removed it, and when. */
+.officer-stamp {
+    display: block;
+    margin-top: var(--s1);
+    font-weight: 600;
+}
+
+.order-stamp {
+    color: var(--muted);
+}
+
 .officer-deactivated {
     grid-column: 1 / -1;
     margin: 0;

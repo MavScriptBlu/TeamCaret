@@ -18,4 +18,11 @@ public record VenueDetailDto(
     string? City,
     string? State,
     string? ZipCode,
-    IReadOnlyList<VenueEventSummaryDto>? UpcomingEvents = null);
+    IReadOnlyList<VenueEventSummaryDto>? UpcomingEvents = null)
+{
+    /// <summary>Who removed it, as their name was then (CAR-122). Null while it's in the list.</summary>
+    public string? RemovedByName { get; init; }
+
+    /// <summary>When it was removed, in UTC (CAR-122). Null while it's in the list.</summary>
+    public DateTime? RemovedAtUtc { get; init; }
+}

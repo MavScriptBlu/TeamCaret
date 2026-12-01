@@ -21,6 +21,15 @@ public class Order
     public decimal TotalAmount { get; set; }
     public uint RowVersion { get; set; }
 
+    /// <summary>
+    /// Who last changed the status (marked it paid or picked up, or canceled it), as their name was
+    /// then (CAR-122). Null until the status first changes.
+    /// </summary>
+    public string? StatusChangedByName { get; set; }
+
+    /// <summary>When the status last changed, in UTC (CAR-122). Null until it first changes.</summary>
+    public DateTime? StatusChangedAtUtc { get; set; }
+
     public Customer Customer { get; set; } = null!;
     public ICollection<OrderLine> OrderLines { get; set; } = new List<OrderLine>();
 
