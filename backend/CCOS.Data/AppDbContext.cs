@@ -446,7 +446,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
     }
 
     /// <inheritdoc />
-    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken)
     {
         RecordWhoDidIt();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
