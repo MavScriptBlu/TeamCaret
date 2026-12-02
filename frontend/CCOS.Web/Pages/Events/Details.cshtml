@@ -51,8 +51,12 @@ else
 
     <article class="event-detail">
         <div class="event-detail-top">
-            <div class="events-card-image event-detail-image" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
+            @* Banner picked from the event name (Services/EventImages.cs). *@
+            @{
+                EventImage banner = EventImages.For(ev.Name);
+            }
+            <div class="events-card-image event-detail-image events-card-banner">
+                <img src="@Url.Content(banner.Path)" alt="@banner.AltText" />
             </div>
 
             <div class="event-detail-info">
