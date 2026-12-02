@@ -62,10 +62,10 @@ public class AppDbContext : IdentityDbContext<AppUser>
     /// Sets up the tables, relationships and rules. Check constraints are written in
     /// PostgreSQL syntax (double quotes around column names).
     /// </summary>
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    protected override void OnModelCreating(ModelBuilder builder)
     {
         // Identity sets up its own tables first (AspNetUsers, AspNetRoles, claims, logins, tokens).
-        base.OnModelCreating(modelBuilder);
+        base.OnModelCreating(builder);
 
         // PostgreSQL stores times with whole-second precision and a time zone. SQLite (local sample data and
         // tests) does not understand that type name, so it gets null and picks its own column type.
@@ -74,7 +74,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
         // ---- Products ----
         // Merchandise and ticket types live in ONE table. A "ProductType" column says which kind
         // each row is: "Item" for merchandise, "Ticket" for a TicketType.
-        modelBuilder.Entity<Product>(entity =>
+        builder.Entity<Product>(entity =>
         {
             entity.HasDiscriminator<string>("ProductType")
                 .HasValue<Product>("Item")
@@ -115,7 +115,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
         // ---- Ticket types ----
         // A TicketType is a Product tied to one event. Restrict means an event can't be
         // deleted while ticket types still point at it.
-        modelBuilder.Entity<TicketType>(entity =>
+        builder.Entity<TicketType>(entity =>
         {
             entity.HasOne(ticketType => ticketType.Event)
                 .WithMany(@event => @event.TicketTypes)
@@ -129,7 +129,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
         });
 
         // ---- Orders ----
-        modelBuilder.Entity<Order>(entity =>
+        builder.Entity<Order>(entity =>
         {
             entity.ToTable("Orders", table =>
             {
@@ -170,7 +170,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
         // ---- Order lines ----
         // One row per product on an order. UnitPrice is copied onto the line when the order is
         // placed, so changing a product's price later never changes old orders.
-        modelBuilder.Entity<OrderLine>(entity =>
+        builder.Entity<OrderLine>(entity =>
         {
             entity.ToTable("OrderLines", table =>
             {
@@ -195,7 +195,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
         });
 
         // ---- Venues ----
-        modelBuilder.Entity<Venue>(entity =>
+        builder.Entity<Venue>(entity =>
         {
             entity.ToTable("Venues", table =>
                 table.HasCheckConstraint("CK_Venues_Capacity", "\"Capacity\" > 0"));
@@ -219,7 +219,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
         });
 
         // ---- Venue addresses ----
-        modelBuilder.Entity<VenueAddress>(entity =>
+        builder.Entity<VenueAddress>(entity =>
         {
             entity.ToTable("VenueAddresses");
             entity.HasKey(address => address.VenueAddressId);
@@ -231,7 +231,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
         });
 
         // ---- Events ----
-        modelBuilder.Entity<Event>(entity =>
+        builder.Entity<Event>(entity =>
         {
             entity.ToTable("Events", table =>
             {
@@ -304,7 +304,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
 
         // ---- Ticket registrations ----
         // One row per ticket sold. Canceling flips Status to Canceled instead of deleting the row.
-        modelBuilder.Entity<TicketRegistration>(entity =>
+        builder.Entity<TicketRegistration>(entity =>
         {
             entity.ToTable("TicketRegistrations", table =>
                 table.HasCheckConstraint(
@@ -353,7 +353,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
         // The "granted by" and "deactivated by" admin columns aren't linked yet; the Admins table comes in CAR-74.
 
         // ---- Customers ----
-        modelBuilder.Entity<Customer>(entity =>
+        builder.Entity<Customer>(entity =>
         {
             entity.ToTable("Customers");
             entity.HasKey(customer => customer.CustomerId);
@@ -363,7 +363,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
 
         // ---- Login accounts (Identity's AspNetUsers table) ----
         // Every login belongs to exactly one customer, and a customer has at most one login.
-        modelBuilder.Entity<AppUser>(entity =>
+        builder.Entity<AppUser>(entity =>
         {
             entity.HasOne(user => user.Customer)
                 .WithOne()
@@ -377,7 +377,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
         // ---- Members ----
         // MemberId is the CustomerId, so the database must not generate it. Dates are DateOnly,
         // which PostgreSQL stores as date (no time).
-        modelBuilder.Entity<Member>(entity =>
+        builder.Entity<Member>(entity =>
         {
             entity.ToTable("Members");
             entity.HasKey(member => member.MemberId);
@@ -396,7 +396,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
 
         // ---- Officers ----
         // Holds only the current title. OfficerId is the MemberId, so it isn't generated either.
-        modelBuilder.Entity<Officer>(entity =>
+        builder.Entity<Officer>(entity =>
         {
             entity.ToTable("Officers");
             entity.HasKey(officer => officer.OfficerId);
@@ -411,7 +411,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
 
         // ---- Officer history ----
         // Every title a member has held. At most one open row (no RevokedDate) per member.
-        modelBuilder.Entity<OfficerHistory>(entity =>
+        builder.Entity<OfficerHistory>(entity =>
         {
             entity.ToTable("OfficerHistory");
             entity.HasKey(history => history.OfficerHistoryId);
@@ -431,7 +431,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
         // Identity's own relationships (claims, logins, tokens and roles pointing at a user)
         // default to cascade delete. We never delete accounts, so they follow the same
         // "block deletes" rule as every other table.
-        foreach (var foreignKey in modelBuilder.Model.GetEntityTypes()
+        foreach (var foreignKey in builder.Model.GetEntityTypes()
                      .SelectMany(entityType => entityType.GetForeignKeys()))
         {
             foreignKey.DeleteBehavior = DeleteBehavior.Restrict;
