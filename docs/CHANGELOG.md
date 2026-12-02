@@ -2,6 +2,15 @@
 
 Database and design decisions, newest first.
 
+## 2026-12-02 · Event banners
+
+- Events showed the same gray box with a calendar icon where a picture should be. Now every event card, event page, News card and the officer Manage events list shows a banner in the club colors.
+- Decision: SVG illustrations, not photos, since the club has no event photos yet. Six banners in `wwwroot/Images/Events/`: capture the flag, Linux workshop, hackathon, career night, a club meetup fallback, and club news.
+- Decision: no database change. Like the merch photos, `Services/EventImages.cs` matches whole words in the event name. Unlike merch, an event with no match still gets the club meetup banner, so no event shows the empty box. "Cyber" isn't a CTF word because it's in the club name. See `docs/frontend/README.md` (Event banners).
+- `ProductPhotos.SplitIntoWords` is `internal` now so both lookups split names the same way.
+- Still no picture: the Study Guide and Old Mug products. They need real photos.
+- Tests: `EventImagesTests` checks each sample event gets its banner, the fallback (including a "Cyber Cougars" name), first rule wins, case doesn't matter, and every banner file is really in `wwwroot`.
+
 ## 2026-11-30 · CAR-107 Checkout never orders a quantity the buyer didn't see
 
 - Found in the Sprint 6 walkthrough: when an officer lowered stock while a buyer was checking out with the max, the order could go through at the lower quantity without the buyer noticing.
