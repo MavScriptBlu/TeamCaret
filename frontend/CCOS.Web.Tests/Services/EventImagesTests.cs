@@ -75,13 +75,17 @@ public class EventImagesTests
     /// <summary>Walks up from the test output folder to the site's wwwroot.</summary>
     private static string FindWwwroot()
     {
-        for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        string? folder = AppContext.BaseDirectory;
+
+        while (folder is not null)
         {
-            string candidate = Path.Combine(dir.FullName, "CCOS.Web", "wwwroot");
+            string candidate = Path.Combine(folder, "CCOS.Web", "wwwroot");
             if (Directory.Exists(candidate))
             {
                 return candidate;
             }
+
+            folder = Directory.GetParent(folder.TrimEnd(Path.DirectorySeparatorChar))?.FullName;
         }
 
         throw new DirectoryNotFoundException("Couldn't find CCOS.Web/wwwroot above the test folder.");

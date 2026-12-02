@@ -180,7 +180,7 @@ a.events-card:hover {
 /* Event banners (Services/EventImages.cs) fill the 3:2 box edge to edge. */
 .events-card-banner {
     overflow: hidden;
-    background: #272324;
+    background: var(--masthead);
 }
 
     .events-card-banner img {
