@@ -177,7 +177,7 @@ public static class DevelopmentData
 
     /// <summary>
     /// Seeds the 3 sample venues and 4 sample events that match the frontend's sample data.
-    /// Events start 7 days from now so they always stay upcoming.
+    /// Events start 14 days from now so they always stay upcoming.
     /// </summary>
     /// <param name="db">The database to add the samples to.</param>
     /// <param name="cancellationToken">Lets the app stop the setup early.</param>
@@ -214,8 +214,9 @@ public static class DevelopmentData
         db.Venues.AddRange(commons, lab, library, oldGym);
         await db.SaveChangesAsync(cancellationToken);
 
-        // Upcoming events start a week from now at 5 PM club time (23:00 UTC) and last 2 hours.
-        DateTime firstStartUtc = DateTime.SpecifyKind(DateTime.UtcNow.Date.AddDays(7).AddHours(23), DateTimeKind.Utc);
+        // Upcoming events start two weeks from now at 5 PM club time (23:00 UTC) and last 2 hours.
+        // WHY two weeks: the demo data gets seeded a few days before the presentation, and CTF Night has to still be upcoming on the big day.
+        DateTime firstStartUtc = DateTime.SpecifyKind(DateTime.UtcNow.Date.AddDays(14).AddHours(23), DateTimeKind.Utc);
 
         Event ctfNight = NewEvent(commons, "Capture the Flag Night",
             "Team up and solve security puzzles for prizes. Beginners welcome, bring a laptop.",
