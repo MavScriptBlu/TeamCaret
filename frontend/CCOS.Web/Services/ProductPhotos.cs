@@ -137,8 +137,9 @@ public static class ProductPhotos
     /// <param name="Photos">The photos to use, main photo first.</param>
     private sealed record PhotoRule(string[] Words, ProductPhoto[] Photos);
 
-    /// <summary>Lowercase words in a name, with dashes, spaces and numbers dropped.</summary>
-    private static HashSet<string> SplitIntoWords(string productName)
+    /// <summary>Lowercase words in a name, with dashes, spaces and numbers dropped.
+    /// EventImages uses it too, so both lookups split names the same way.</summary>
+    internal static HashSet<string> SplitIntoWords(string productName)
     {
         HashSet<string> words = new(StringComparer.OrdinalIgnoreCase);
         StringBuilder currentWord = new();
