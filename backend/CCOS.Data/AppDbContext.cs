@@ -43,6 +43,9 @@ public class AppDbContext : IdentityDbContext<AppUser>
     public DbSet<Product> Products => Set<Product>();
     public DbSet<TicketType> TicketTypes => Set<TicketType>();
 
+    // Officer-uploaded product photos (CAR-111), one per product, kept apart from Products.
+    public DbSet<ProductImage> ProductImages => Set<ProductImage>();
+
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderLine> OrderLines => Set<OrderLine>();
 
@@ -70,6 +73,10 @@ public class AppDbContext : IdentityDbContext<AppUser>
         // PostgreSQL stores times with whole-second precision and a time zone. SQLite (local sample data and
         // tests) does not understand that type name, so it gets null and picks its own column type.
         var timestampColumnType = Database.IsNpgsql() ? "timestamp(0) with time zone" : null;
+
+        // Photo upload times keep microseconds instead of whole seconds. The website uses this time as the
+        // photo link's version, so two uploads in the same second still need different times.
+        string? preciseTimestampColumnType = Database.IsNpgsql() ? "timestamp with time zone" : null;
 
         // ---- Products ----
         // Merchandise and ticket types live in ONE table. A "ProductType" column says which kind
@@ -110,6 +117,24 @@ public class AppDbContext : IdentityDbContext<AppUser>
             // HasSentinel(true) makes EF send IsActive = true instead of letting the database default decide.
             entity.Property(product => product.IsActive).HasDefaultValue(true).HasSentinel(true);
             entity.HasQueryFilter(product => product.IsActive);
+        });
+
+        // ---- Product photos (CAR-111) ----
+        // One uploaded photo per product. The product id is the key, so a second upload
+        // replaces the first instead of piling up rows.
+        builder.Entity<ProductImage>(entity =>
+        {
+            entity.ToTable("ProductImages");
+            entity.HasKey(image => image.ProductId);
+            entity.Property(image => image.Content).IsRequired();
+            entity.Property(image => image.ContentType).HasMaxLength(50).IsRequired();
+            entity.Property(image => image.UpdatedAtUtc)
+                .HasColumnType(preciseTimestampColumnType)
+                .HasConversion<UtcDateTimeConverter>();
+
+            entity.HasOne<Product>()
+                .WithOne()
+                .HasForeignKey<ProductImage>(image => image.ProductId);
         });
 
         // ---- Ticket types ----
