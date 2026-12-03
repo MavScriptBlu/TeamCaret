@@ -423,6 +423,28 @@ namespace CCOS.Data.Migrations
                     b.UseTphMappingStrategy();
                 });
 
+            modelBuilder.Entity("CCOS.Data.Entities.ProductImage", b =>
+                {
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ProductId");
+
+                    b.ToTable("ProductImages", (string)null);
+                });
+
             modelBuilder.Entity("CCOS.Data.Entities.TicketRegistration", b =>
                 {
                     b.Property<int>("TicketRegistrationId")
@@ -783,6 +805,15 @@ namespace CCOS.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Order");
+                });
+
+            modelBuilder.Entity("CCOS.Data.Entities.ProductImage", b =>
+                {
+                    b.HasOne("CCOS.Data.Entities.Product", null)
+                        .WithOne()
+                        .HasForeignKey("CCOS.Data.Entities.ProductImage", "ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CCOS.Data.Entities.TicketRegistration", b =>

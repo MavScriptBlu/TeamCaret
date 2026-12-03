@@ -8,6 +8,10 @@ namespace CCOS.Shared;
 /// Null when the caller may not see member pricing. Per the CAR-1 design, customer-facing
 /// responses only include it for a current member.
 /// </param>
+/// <param name="PhotoUpdatedAtUtc">
+/// When an officer last uploaded a photo for this product (CAR-111), or null when there's no
+/// uploaded photo and the website falls back to the name-matched merch photos.
+/// </param>
 public record ProductDto(
     int ProductId,
     string Category,
@@ -16,4 +20,5 @@ public record ProductDto(
     decimal Price,
     decimal? MemberPrice,
     int StockQuantity,
-    bool IsActive);
+    bool IsActive,
+    DateTime? PhotoUpdatedAtUtc = null);
