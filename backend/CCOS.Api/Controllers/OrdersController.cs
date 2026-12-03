@@ -226,7 +226,11 @@ public class OrdersController(
                 .ToList(),
             order.TotalAmount,
             order.Status,
-            order.RowVersion);
+            order.RowVersion)
+        {
+            StatusChangedByName = order.StatusChangedByName,
+            StatusChangedAtUtc = order.StatusChangedAtUtc,
+        };
     }
 
     private static bool IsKnownStatus(string status) =>

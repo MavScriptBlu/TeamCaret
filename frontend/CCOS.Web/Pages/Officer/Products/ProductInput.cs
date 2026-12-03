@@ -37,6 +37,13 @@ namespace CCOS.Web.Pages.Officer.Products
         // New products are active by default, not shown on the form
         public bool IsActive { get; set; } = true;
 
+        /// <summary>
+        /// The photo the officer picked (CAR-111), or null to keep the current one. Checked by
+        /// ProductPhotoUpload against ProductPhotoRules (JPEG, PNG or WebP, 5 MB max).
+        /// </summary>
+        [Display(Name = "Photo")]
+        public IFormFile? Photo { get; set; }
+
 
         // Implement IValidatableObject to validate that the regular price is not less than the member price
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)

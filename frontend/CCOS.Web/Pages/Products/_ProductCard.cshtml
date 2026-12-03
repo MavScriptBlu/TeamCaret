@@ -3,8 +3,8 @@
 @* One product card in a .products-grid list, linking to the product's details page. *@
 @{
     var inStock = Model.StockQuantity > 0;
-    // Merch photos come from the product name for now, since the database has no image field yet.
-    ProductPhoto? photo = ProductPhotos.MainFor(Model.Name);
+    // The uploaded photo when there is one, then the name-matched merch photo (CAR-111).
+    ProductPhoto? photo = ProductPhotos.MainFor(Model);
 }
 <li>
     <a class="product-card @(inStock ? "" : "is-out")" asp-page="/Products/Details" asp-route-id="@Model.ProductId">

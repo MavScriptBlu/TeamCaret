@@ -22,6 +22,7 @@ else
 
         @{
             ViewData["IsEdit"] = true;
+            ViewData["CurrentPhoto"] = Model.CurrentPhoto;
         }
         @* Page-level errors (like "the API could not be reached") go here: the box inside
            _ProductForm only shows errors filed under Input, so it never shows these. *@

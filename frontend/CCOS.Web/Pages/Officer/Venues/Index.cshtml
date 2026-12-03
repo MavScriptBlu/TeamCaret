@@ -91,6 +91,10 @@ else
                                 <p class="officer-deactivated">
                                     Removed from the venue list. Nothing was deleted.
                                     @(venue.AddressLine1 is null ? "Add an address in Edit, then restore it." : "Restore it any time.")
+                                    @if (WhoDidIt.Line("Removed", venue.RemovedByName, venue.RemovedAtUtc) is string removedLine)
+                                    {
+                                        <span class="officer-stamp">@removedLine</span>
+                                    }
                                 </p>
                             }
 

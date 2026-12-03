@@ -3,7 +3,7 @@ namespace CCOS.Data.Entities;
 /// <summary>
 /// A club event (meetup, workshop, and so on) that members can buy tickets for.
 /// </summary>
-public class Event
+public class Event : IRemovable
 {
     public int EventId { get; set; }
     public int VenueId { get; set; }
@@ -28,6 +28,12 @@ public class Event
 
     /// <summary>False means the event was deactivated (soft deleted) and no longer shows up.</summary>
     public bool IsActive { get; set; } = true;
+
+    /// <summary>Who removed it, as their name was then (CAR-122). Null while it's in the list.</summary>
+    public string? RemovedByName { get; set; }
+
+    /// <summary>When it was removed, in UTC (CAR-122). Null while it's in the list.</summary>
+    public DateTime? RemovedAtUtc { get; set; }
 
     /// <summary>
     /// Changes every time the row is saved. EF uses it to catch two people editing the same

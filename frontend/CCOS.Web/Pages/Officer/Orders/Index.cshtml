@@ -77,6 +77,11 @@ else
 							</div>
 							<p class="venue-fact"><strong>Customer:</strong> @(string.IsNullOrWhiteSpace(order.CustomerName) ? "Unknown customer" : order.CustomerName)</p>
 							<p class="venue-fact"><strong>Placed:</strong> @IndexModel.FormatOrderDate(order.OrderDateUtc) (Central time)</p>
+							@if (WhoDidIt.Line(WhoDidIt.OrderAction(order.Status), order.StatusChangedByName, order.StatusChangedAtUtc) is string changedLine)
+							{
+								@* CAR-122: who last changed the status, and when. *@
+								<p class="venue-fact order-stamp">@changedLine</p>
+							}
 							<div class="order-items">
 								<h3>Items:</h3>
 								<ul>

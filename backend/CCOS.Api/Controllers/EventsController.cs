@@ -258,5 +258,9 @@ public class EventsController(
             .Select(t => new TicketTypeDto(t.ProductId, t.Name, t.Price, includeMemberPrice ? t.MemberPrice : null, t.IsActive))
             .ToList(),
         @event.RowVersion,
-        @event.TicketsSold);
+        @event.TicketsSold)
+    {
+        RemovedByName = @event.RemovedByName,
+        RemovedAtUtc = @event.RemovedAtUtc,
+    };
 }

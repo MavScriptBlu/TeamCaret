@@ -18,7 +18,14 @@ public record EventDto(
     string VenueName,
     IReadOnlyList<TicketTypeDto> TicketTypes,
     uint RowVersion,
-    int TicketsSold = 0);
+    int TicketsSold = 0)
+{
+    /// <summary>Who removed it, as their name was then (CAR-122). Null while it's in the list.</summary>
+    public string? RemovedByName { get; init; }
+
+    /// <summary>When it was removed, in UTC (CAR-122). Null while it's in the list.</summary>
+    public DateTime? RemovedAtUtc { get; init; }
+}
 
 /// <summary>
 /// A ticket type for an event, for example "General" at $5 with a $0 member price.

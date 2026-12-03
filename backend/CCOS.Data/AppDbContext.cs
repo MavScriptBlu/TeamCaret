@@ -15,11 +15,36 @@ namespace CCOS.Data;
 /// It's an IdentityDbContext, so ASP.NET Core Identity's login tables (AspNetUsers and friends)
 /// live in the same database and migration history (docs/CAR-52_Login_Approach.md).
 /// </summary>
-public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbContext<AppUser>(options)
+public class AppDbContext : IdentityDbContext<AppUser>
 {
+    // Longest name saved for who removed something or changed an order (CAR-122).
+    private const int ActorNameMaxLength = 100;
+
+    // Who is making the change, when the app knows (CAR-122). Null for sample data and most tests.
+    private readonly IActorName? actor;
+
+    /// <summary>A context that doesn't know who is making changes (sample data, tests).</summary>
+    /// <param name="options">The database settings.</param>
+    public AppDbContext(DbContextOptions<AppDbContext> options)
+        : this(options, null)
+    {
+    }
+
+    /// <summary>A context that records who removed something or changed an order (CAR-122).</summary>
+    /// <param name="options">The database settings.</param>
+    /// <param name="actor">Who is making the change: in the API, the signed-in officer or member.</param>
+    public AppDbContext(DbContextOptions<AppDbContext> options, IActorName? actor)
+        : base(options)
+    {
+        this.actor = actor;
+    }
+
     // Products and TicketTypes share one table (see the Product setup below).
     public DbSet<Product> Products => Set<Product>();
     public DbSet<TicketType> TicketTypes => Set<TicketType>();
+
+    // Officer-uploaded product photos (CAR-111), one per product, kept apart from Products.
+    public DbSet<ProductImage> ProductImages => Set<ProductImage>();
 
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderLine> OrderLines => Set<OrderLine>();
@@ -40,19 +65,23 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     /// Sets up the tables, relationships and rules. Check constraints are written in
     /// PostgreSQL syntax (double quotes around column names).
     /// </summary>
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    protected override void OnModelCreating(ModelBuilder builder)
     {
         // Identity sets up its own tables first (AspNetUsers, AspNetRoles, claims, logins, tokens).
-        base.OnModelCreating(modelBuilder);
+        base.OnModelCreating(builder);
 
         // PostgreSQL stores times with whole-second precision and a time zone. SQLite (local sample data and
         // tests) does not understand that type name, so it gets null and picks its own column type.
         var timestampColumnType = Database.IsNpgsql() ? "timestamp(0) with time zone" : null;
 
+        // Photo upload times keep microseconds instead of whole seconds. The website uses this time as the
+        // photo link's version, so two uploads in the same second still need different times.
+        string? preciseTimestampColumnType = Database.IsNpgsql() ? "timestamp with time zone" : null;
+
         // ---- Products ----
         // Merchandise and ticket types live in ONE table. A "ProductType" column says which kind
         // each row is: "Item" for merchandise, "Ticket" for a TicketType.
-        modelBuilder.Entity<Product>(entity =>
+        builder.Entity<Product>(entity =>
         {
             entity.HasDiscriminator<string>("ProductType")
                 .HasValue<Product>("Item")
@@ -60,6 +89,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             entity.Property<string>("ProductType")
                 .HasMaxLength(10)
                 .HasDefaultValue("Item");
+            entity.Property(product => product.RemovedByName).HasMaxLength(ActorNameMaxLength);
+            entity.Property(product => product.RemovedAtUtc).HasColumnType(timestampColumnType);
 
             // The database itself refuses bad data, even if the app has a bug.
             entity.ToTable("Products", table =>
@@ -88,10 +119,28 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             entity.HasQueryFilter(product => product.IsActive);
         });
 
+        // ---- Product photos (CAR-111) ----
+        // One uploaded photo per product. The product id is the key, so a second upload
+        // replaces the first instead of piling up rows.
+        builder.Entity<ProductImage>(entity =>
+        {
+            entity.ToTable("ProductImages");
+            entity.HasKey(image => image.ProductId);
+            entity.Property(image => image.Content).IsRequired();
+            entity.Property(image => image.ContentType).HasMaxLength(50).IsRequired();
+            entity.Property(image => image.UpdatedAtUtc)
+                .HasColumnType(preciseTimestampColumnType)
+                .HasConversion<UtcDateTimeConverter>();
+
+            entity.HasOne<Product>()
+                .WithOne()
+                .HasForeignKey<ProductImage>(image => image.ProductId);
+        });
+
         // ---- Ticket types ----
         // A TicketType is a Product tied to one event. Restrict means an event can't be
         // deleted while ticket types still point at it.
-        modelBuilder.Entity<TicketType>(entity =>
+        builder.Entity<TicketType>(entity =>
         {
             entity.HasOne(ticketType => ticketType.Event)
                 .WithMany(@event => @event.TicketTypes)
@@ -105,7 +154,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         });
 
         // ---- Orders ----
-        modelBuilder.Entity<Order>(entity =>
+        builder.Entity<Order>(entity =>
         {
             entity.ToTable("Orders", table =>
             {
@@ -117,6 +166,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             entity.Property(order => order.Status).HasMaxLength(20).HasDefaultValue("Pending");
             entity.Property(order => order.OrderDate).HasDefaultValueSql("now()");
             entity.Property(order => order.TotalAmount).HasPrecision(10, 2);
+            entity.Property(order => order.StatusChangedByName).HasMaxLength(ActorNameMaxLength);
+            entity.Property(order => order.StatusChangedAtUtc).HasColumnType(timestampColumnType);
 
             // PostgreSQL's xmin detects stale officer updates; SQLite uses a normal test token.
             if (Database.IsNpgsql())
@@ -144,7 +195,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         // ---- Order lines ----
         // One row per product on an order. UnitPrice is copied onto the line when the order is
         // placed, so changing a product's price later never changes old orders.
-        modelBuilder.Entity<OrderLine>(entity =>
+        builder.Entity<OrderLine>(entity =>
         {
             entity.ToTable("OrderLines", table =>
             {
@@ -169,7 +220,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         });
 
         // ---- Venues ----
-        modelBuilder.Entity<Venue>(entity =>
+        builder.Entity<Venue>(entity =>
         {
             entity.ToTable("Venues", table =>
                 table.HasCheckConstraint("CK_Venues_Capacity", "\"Capacity\" > 0"));
@@ -177,6 +228,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             entity.HasKey(venue => venue.VenueId);
             entity.Property(venue => venue.Name).HasMaxLength(100).IsRequired();
             entity.Property(venue => venue.IsActive).HasDefaultValue(true).HasSentinel(true);
+            entity.Property(venue => venue.RemovedByName).HasMaxLength(ActorNameMaxLength);
+            entity.Property(venue => venue.RemovedAtUtc).HasColumnType(timestampColumnType);
 
             // No two venues can share a name.
             entity.HasIndex(venue => venue.Name)
@@ -191,7 +244,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         });
 
         // ---- Venue addresses ----
-        modelBuilder.Entity<VenueAddress>(entity =>
+        builder.Entity<VenueAddress>(entity =>
         {
             entity.ToTable("VenueAddresses");
             entity.HasKey(address => address.VenueAddressId);
@@ -203,7 +256,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         });
 
         // ---- Events ----
-        modelBuilder.Entity<Event>(entity =>
+        builder.Entity<Event>(entity =>
         {
             entity.ToTable("Events", table =>
             {
@@ -220,6 +273,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             entity.Property(@event => @event.Description).HasMaxLength(500);
 
             // Times are stored as UTC. The converter marks them as UTC when they are read back.
+            entity.Property(@event => @event.RemovedByName).HasMaxLength(ActorNameMaxLength);
+            entity.Property(@event => @event.RemovedAtUtc).HasColumnType(timestampColumnType);
             entity.Property(@event => @event.StartsAtUtc)
                 .HasColumnType(timestampColumnType)
                 .HasConversion<UtcDateTimeConverter>();
@@ -274,7 +329,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 
         // ---- Ticket registrations ----
         // One row per ticket sold. Canceling flips Status to Canceled instead of deleting the row.
-        modelBuilder.Entity<TicketRegistration>(entity =>
+        builder.Entity<TicketRegistration>(entity =>
         {
             entity.ToTable("TicketRegistrations", table =>
                 table.HasCheckConstraint(
@@ -323,7 +378,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         // The "granted by" and "deactivated by" admin columns aren't linked yet; the Admins table comes in CAR-74.
 
         // ---- Customers ----
-        modelBuilder.Entity<Customer>(entity =>
+        builder.Entity<Customer>(entity =>
         {
             entity.ToTable("Customers");
             entity.HasKey(customer => customer.CustomerId);
@@ -333,7 +388,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 
         // ---- Login accounts (Identity's AspNetUsers table) ----
         // Every login belongs to exactly one customer, and a customer has at most one login.
-        modelBuilder.Entity<AppUser>(entity =>
+        builder.Entity<AppUser>(entity =>
         {
             entity.HasOne(user => user.Customer)
                 .WithOne()
@@ -347,7 +402,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         // ---- Members ----
         // MemberId is the CustomerId, so the database must not generate it. Dates are DateOnly,
         // which PostgreSQL stores as date (no time).
-        modelBuilder.Entity<Member>(entity =>
+        builder.Entity<Member>(entity =>
         {
             entity.ToTable("Members");
             entity.HasKey(member => member.MemberId);
@@ -366,7 +421,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 
         // ---- Officers ----
         // Holds only the current title. OfficerId is the MemberId, so it isn't generated either.
-        modelBuilder.Entity<Officer>(entity =>
+        builder.Entity<Officer>(entity =>
         {
             entity.ToTable("Officers");
             entity.HasKey(officer => officer.OfficerId);
@@ -381,7 +436,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 
         // ---- Officer history ----
         // Every title a member has held. At most one open row (no RevokedDate) per member.
-        modelBuilder.Entity<OfficerHistory>(entity =>
+        builder.Entity<OfficerHistory>(entity =>
         {
             entity.ToTable("OfficerHistory");
             entity.HasKey(history => history.OfficerHistoryId);
@@ -401,10 +456,73 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         // Identity's own relationships (claims, logins, tokens and roles pointing at a user)
         // default to cascade delete. We never delete accounts, so they follow the same
         // "block deletes" rule as every other table.
-        foreach (var foreignKey in modelBuilder.Model.GetEntityTypes()
+        foreach (var foreignKey in builder.Model.GetEntityTypes()
                      .SelectMany(entityType => entityType.GetForeignKeys()))
         {
             foreignKey.DeleteBehavior = DeleteBehavior.Restrict;
         }
     }
+
+    /// <inheritdoc />
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        RecordWhoDidIt();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    /// <inheritdoc />
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+    {
+        RecordWhoDidIt();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    /// <summary>
+    /// CAR-122: before saving, notes who removed or restored a product, event or venue, and who
+    /// changed an order's status, and when. Doing it here catches every way those change (Remove,
+    /// Edit with "in the list" turned off, Restore, officer status buttons, a member's RSVP cancel)
+    /// without each repository having to remember.
+    /// </summary>
+    private void RecordWhoDidIt()
+    {
+        DateTime now = DateTime.UtcNow;
+        string? name = actor?.Name;
+        if (name is { Length: > ActorNameMaxLength })
+        {
+            name = name[..ActorNameMaxLength];
+        }
+
+        foreach (var entry in ChangeTracker.Entries().Where(candidate => candidate.State == EntityState.Modified))
+        {
+            if (entry.Entity is IRemovable removable)
+            {
+                RecordRemoval(entry.Property(nameof(IRemovable.IsActive)), removable, name, now);
+            }
+            else if (entry.Entity is Order order && StatusChanged(entry.Property(nameof(Order.Status))))
+            {
+                order.StatusChangedByName = name;
+                order.StatusChangedAtUtc = now;
+            }
+        }
+    }
+
+    // Removed: save who and when. Restored: clear them.
+    private static void RecordRemoval(
+        Microsoft.EntityFrameworkCore.ChangeTracking.PropertyEntry isActive,
+        IRemovable removable,
+        string? name,
+        DateTime now)
+    {
+        if (!isActive.IsModified || Equals(isActive.OriginalValue, isActive.CurrentValue))
+        {
+            return;
+        }
+
+        bool removed = !removable.IsActive;
+        removable.RemovedByName = removed ? name : null;
+        removable.RemovedAtUtc = removed ? now : null;
+    }
+
+    private static bool StatusChanged(Microsoft.EntityFrameworkCore.ChangeTracking.PropertyEntry status) =>
+        status.IsModified && !Equals(status.OriginalValue, status.CurrentValue);
 }

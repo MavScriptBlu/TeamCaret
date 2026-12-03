@@ -77,6 +77,7 @@ builder.Services.AddHealthChecks()
 
 // One repository per web request, so it shares that request's database connection.
 builder.Services.AddScoped<ProductRepository>();
+builder.Services.AddScoped<ProductImageRepository>();
 builder.Services.AddScoped<EventRepository>();
 builder.Services.AddScoped<EventAttendeeRepository>();
 builder.Services.AddScoped<VenueRepository>();
@@ -102,7 +103,14 @@ builder.Services.AddIdentityApiEndpoints<AppUser>(options =>
     })
     // Roles, for the Advisor (ClubRoles). Members and officers come from their own tables, not roles.
     .AddRoles<IdentityRole>()
+    // CAR-122: put the person's name in their sign-in, so saves can record who did it.
+    .AddClaimsPrincipalFactory<AppUserClaimsPrincipalFactory>()
     .AddEntityFrameworkStores<AppDbContext>();
+
+// CAR-122: tells AppDbContext who is making the change when something is removed or an order's
+// status changes.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IActorName, HttpActorName>();
 
 // CAR-83: the API only accepts bearer tokens, never a sign-in cookie. AddIdentityApiEndpoints
 // would otherwise also accept Identity's cookie, and a browser sends cookies along on requests
