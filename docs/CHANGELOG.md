@@ -2,6 +2,13 @@
 
 Database and design decisions, newest first.
 
+## 2026-12-03 · CAR-118 Friendly not-found and error pages, matching empty states
+
+- Not found, "the club's system isn't reachable" and the crash page now use the same centered card as the empty cart and My orders: an icon, a heading, one line on what to try, and buttons to Shop merch or See events.
+- Decision: one shared `.empty-state` style in `site.css` instead of a copy per page. A missing event, a missing venue and an empty Who's coming list use it too, each with a button back to the right list.
+- The crash page shows no technical details. It only keeps the lookup code, worded as something to share with an officer.
+- The short "nothing here" boxes (`.events-empty`, `.products-empty`) got the same card look, with rgb colors instead of hex.
+
 ## 2026-12-02 · Event banners
 
 - Events showed the same gray box with a calendar icon where a picture should be. Now every event card, event page, News card and the officer Manage events list shows a banner in the club colors.

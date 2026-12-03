@@ -4,15 +4,21 @@
     ViewData["Title"] = "Something went wrong";
 }
 
-@* Shown outside Development when a page crashes (CAR-60). No technical details for visitors. *@
-<section class="status-card" role="alert" aria-labelledby="errorTitle">
+@* Shown outside Development when a page crashes (CAR-60). No technical details for visitors.
+   Same look as the other empty and not-found boxes (CAR-118). *@
+<section class="empty-state" role="alert" aria-labelledby="errorTitle">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2L12 3z" /><path d="M12 10v5M12 18h.01" /></svg>
     <h1 id="errorTitle">Something went wrong</h1>
-    <p>Please try again in a few minutes. If it keeps happening, let a club officer know.</p>
+    <p>Nothing on your end caused this. Try again in a few minutes, and if it keeps happening, let a club officer know.</p>
+
+    <div class="empty-state-links">
+        <a class="empty-state-button" asp-page="/Products/Index">Shop merch</a>
+        <a class="empty-state-button empty-state-button-quiet" asp-page="/Events/Index">See events</a>
+    </div>
 
     @if (Model.ShowRequestId)
     {
-        <p class="status-hint">Reference: <code>@Model.RequestId</code></p>
+        @* Only a lookup code for the server logs, so an officer can find what happened. *@
+        <p class="empty-state-hint">If you tell an officer, share this code: <code>@Model.RequestId</code></p>
     }
-
-    <a class="status-link" href="/Products">Back to merch</a>
 </section>

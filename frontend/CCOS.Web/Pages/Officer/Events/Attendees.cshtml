@@ -19,9 +19,12 @@
 }
 else if (eventData is null)
 {
-	<section class="products-empty" role="alert">
+	<section class="empty-state" role="alert">
 		<h2>Event not found</h2>
-		<p>We couldn't find that event.</p>
+		<p>We couldn't find that event. It may have been removed, or the link may be wrong.</p>
+		<div class="empty-state-links">
+			<a class="empty-state-button" asp-page="/Officer/Events/Index">Back to Manage events</a>
+		</div>
 	</section>
 }
 else
@@ -29,9 +32,11 @@ else
 	var attendees = eventData.Attendees;
 	if (attendees.Count == 0)
 	{
-		<div class="products-empty">
-			<p>No one has signed up for this event yet.</p>
-		</div>
+		<section class="empty-state">
+			<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.7 3 2.4 3.5 5.2" /></svg>
+			<h2>No one's coming yet</h2>
+			<p>When someone buys a ticket or RSVPs, they show up here.</p>
+		</section>
 	}
 	else
 	{
