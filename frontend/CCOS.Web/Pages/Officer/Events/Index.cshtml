@@ -79,7 +79,13 @@ else
                         <div class="officer-product-details">
                             @if (!item.Event.IsActive)
                             {
-                                <p class="officer-deactivated">Removed from the event list. Nothing was deleted. Restore it any time.</p>
+                                <p class="officer-deactivated">
+                                    Removed from the event list. Nothing was deleted. Restore it any time.
+                                    @if (WhoDidIt.Line("Removed", item.Event.RemovedByName, item.Event.RemovedAtUtc) is string removedLine)
+                                    {
+                                        <span class="officer-stamp">@removedLine</span>
+                                    }
+                                </p>
                             }
                             <dl class="officer-facts">
                                 <div><dt>Name</dt><dd>@item.Event.Name</dd></div>

@@ -272,5 +272,9 @@ public class ProductsController(
         includeMemberPrice ? product.MemberPrice : null,
         product.StockQuantity,
         product.IsActive,
-        photoUpdatedAtUtc);
+        photoUpdatedAtUtc)
+    {
+        RemovedByName = product.RemovedByName,
+        RemovedAtUtc = product.RemovedAtUtc,
+    };
 }

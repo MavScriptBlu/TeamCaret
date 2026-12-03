@@ -99,7 +99,13 @@ else
                         <div class="officer-product-details">
                             @if (!product.IsActive)
                             {
-                                <p class="officer-deactivated">Removed from the store. Restore it from Edit.</p>
+                                <p class="officer-deactivated">
+                                    Removed from the store. Restore it from Edit.
+                                    @if (WhoDidIt.Line("Removed", product.RemovedByName, product.RemovedAtUtc) is string removedLine)
+                                    {
+                                        <span class="officer-stamp">@removedLine</span>
+                                    }
+                                </p>
                             }
                             <dl class="officer-facts">
                                 <div><dt>Name</dt><dd>@product.Name</dd></div>

@@ -2,6 +2,14 @@
 
 Database and design decisions, newest first.
 
+## 2026-12-01 · CAR-122 Who removed or canceled something, and when
+
+- Asked for by Jason. Products, events and venues save who removed them and when (`RemovedByName`, `RemovedAtUtc`), and restoring clears it. Orders save who last changed the status and when (`StatusChangedByName`, `StatusChangedAtUtc`), whether an officer marked it paid or picked up or canceled it, or a member canceled a free RSVP.
+- It's the small version: the latest action only, not a full history. The name is saved as it was then, so it still reads right if the account changes later.
+- `AppDbContext` fills these in on save (`RecordWhoDidIt`), so every way something gets removed, restored or changed is covered without each repository having to remember. It gets the person from `IActorName`, which the API reads from the sign-in: `AppUserClaimsPrincipalFactory` adds the person's first and last name to it, and a sign-in from before this change falls back to the email.
+- Migration `AddRemovedByAndStatusChangedBy`: eight new optional columns, so existing rows stay as they are (they show no name).
+- Officer pages show it: "Removed by Officer Sample · Dec 1, 2026 3:12 PM" on removed products, events and venues, and "Marked paid by …", "Marked picked up by …" or "Canceled by …" on order cards.
+
 ## 2026-11-30 · CAR-107 Checkout never orders a quantity the buyer didn't see
 
 - Found in the Sprint 6 walkthrough: when an officer lowered stock while a buyer was checking out with the max, the order could go through at the lower quantity without the buyer noticing.
