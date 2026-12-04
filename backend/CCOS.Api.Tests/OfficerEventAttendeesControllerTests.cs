@@ -77,31 +77,22 @@ public sealed class OfficerEventAttendeesControllerTests :
         Assert.NotNull(response);
         Assert.Equal(_mainEventId, response.EventId);
         Assert.Equal("Workshop", response.EventName);
-        Assert.Equal(6, response.Attendees.Count);
-
-        List<EventAttendeeDto> avaGeneral = response.Attendees
-            .Where(attendee => attendee.Name == "Ava Stone" && attendee.TicketName == "General")
-            .ToList();
-        Assert.Equal(2, avaGeneral.Count);
-        Assert.Contains(avaGeneral, attendee => attendee.OrderStatus == OrderStatuses.Paid && attendee.Quantity == 3);
-        Assert.Contains(avaGeneral, attendee => attendee.OrderStatus == OrderStatuses.Pending && attendee.Quantity == 1);
-        Assert.Contains(response.Attendees, attendee => attendee.Name == "Ava Stone"
-            && attendee.TicketName == "VIP"
-            && attendee.OrderStatus == OrderStatuses.Paid
-            && attendee.Quantity == 1);
-        Assert.Single(response.Attendees, attendee => attendee.Name == "Ben Lee"
-            && attendee.TicketName == "General"
-            && attendee.OrderStatus == OrderStatuses.Pending
-            && attendee.Quantity == 1);
-        Assert.Equal(2, response.Attendees.Count(attendee => attendee.Name == "Chris Kim"
-            && attendee.TicketName == "General"
-            && attendee.OrderStatus == OrderStatuses.Paid
-            && attendee.Quantity == 1));
+        EventAttendeeDto[] expectedAttendees =
+        [
+            new("Chris Kim", "General", OrderStatuses.Paid, 1),
+            new("Chris Kim", "General", OrderStatuses.Paid, 1),
+            new("Ben Lee", "General", OrderStatuses.Pending, 1),
+            new("Ava Stone", "General", OrderStatuses.Paid, 3),
+            new("Ava Stone", "General", OrderStatuses.Pending, 1),
+            new("Ava Stone", "VIP", OrderStatuses.Paid, 1),
+        ];
+        Assert.Equal(expectedAttendees, response.Attendees);
 
         Assert.NotNull(events);
         OfficerEventDto mainEvent = Assert.Single(events, item => item.Event.EventId == _mainEventId);
-        Assert.Equal(8, response.Attendees.Sum(attendee => attendee.Quantity));
-        Assert.Equal(response.Attendees.Sum(attendee => attendee.Quantity), mainEvent.GoingCount);
+        int quantityTotal = response.Attendees.Sum(attendee => attendee.Quantity);
+        Assert.Equal(8, quantityTotal);
+        Assert.Equal(quantityTotal, mainEvent.GoingCount);
     }
 
     [Fact]
