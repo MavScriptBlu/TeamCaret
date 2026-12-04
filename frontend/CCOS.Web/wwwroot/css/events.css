@@ -312,12 +312,15 @@ a.events-card:hover {
 }
 
 /* ---------- Empty state ---------- */
+
+/* Short "nothing here" lines (News, load errors). Same card as .empty-state in site.css (CAR-118). */
 .events-empty {
-    max-width: 580px;
+    max-width: 520px;
     margin: var(--s5) auto;
-    padding: var(--s4);
+    padding: var(--s5);
     text-align: center;
-    background: #e7e2e0;
+    background: var(--raised);
+    border: 1px solid var(--divider);
     border-radius: var(--r-sm);
     font-size: 16px;
 }
@@ -832,16 +835,6 @@ a.events-card:hover {
 
     .event-form .venue-form-zip {
         flex: 0 0 96px;
-    }
-
-/* Unknown or missing event id */
-.event-missing {
-    padding: var(--s8) 0;
-    text-align: center;
-}
-
-    .event-missing p {
-        color: var(--muted);
     }
 
 /* ---------- Narrow screens ---------- */

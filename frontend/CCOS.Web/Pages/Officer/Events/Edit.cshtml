@@ -8,18 +8,22 @@
 
 @if (Model.LoadFailed)
 {
-    <section class="event-missing" role="alert">
+    <section class="empty-state" role="alert">
         <h1>Event unavailable</h1>
         <p>This event couldn't be loaded right now. Please try again later.</p>
-        <a asp-page="/Events/Index">Back to events</a>
+        <div class="empty-state-links">
+            <a class="empty-state-button" asp-page="/Events/Index">Back to events</a>
+        </div>
     </section>
 }
 else if (!Model.Found)
 {
-    <section class="event-missing">
+    <section class="empty-state">
         <h1>Event not found</h1>
-        <p>We couldn't find that event.</p>
-        <a asp-page="/Events/Index">Back to events</a>
+        <p>We couldn't find that event. It may have been removed, or the link may be wrong.</p>
+        <div class="empty-state-links">
+            <a class="empty-state-button" asp-page="/Events/Index">Back to events</a>
+        </div>
     </section>
 }
 else
