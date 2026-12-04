@@ -35,7 +35,8 @@ else
 	}
 	else
 	{
-		<p class="products-count" role="status">@attendees.Count @(attendees.Count == 1 ? "ticket" : "tickets") going</p>
+		var ticketCount = attendees.Sum(attendee => attendee.Quantity);
+		<p class="products-count" role="status">@ticketCount @(ticketCount == 1 ? "ticket" : "tickets") going</p>
 		<ul class="venues-grid">
 			@foreach (var attendee in attendees)
 			{
@@ -48,9 +49,8 @@ else
 					<article class="venue-card">
 						<div class="venue-card-body">
 							<div class="venue-card-head">
-								<h2>@attendee.Name</h2>
+								<h2>@attendee.Name · @attendee.TicketName × @attendee.Quantity</h2>
 							</div>
-							<p class="venue-fact"><strong>Ticket:</strong> @attendee.TicketName</p>
 							<p class="venue-fact">
 								<strong>Order status:</strong>
 								<span class="venue-tag @statusClass">@attendee.OrderStatus</span>
