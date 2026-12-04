@@ -17,9 +17,6 @@ public sealed class OrderRepository(AppDbContext db, TicketBookingRepository tic
     /// <summary>The status every new order starts in. An officer marks it paid later.</summary>
     public static readonly string PendingStatus = OrderStatuses.Pending;
 
-    public Task<IReadOnlyList<Order>> ListForOfficerAsync(CancellationToken cancellationToken) =>
-        ListForOfficerAsync(null, cancellationToken);
-
     public async Task<IReadOnlyList<Order>> ListForOfficerAsync(
         string? status,
         CancellationToken cancellationToken)

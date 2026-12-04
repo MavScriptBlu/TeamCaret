@@ -10,12 +10,6 @@ namespace CCOS.Web.Services;
 /// </summary>
 public sealed class OrdersApiClient(HttpClient http)
 {
-    public Task<IReadOnlyList<OfficerOrderDto>> ListAsync(CancellationToken cancellationToken) =>
-        ListAsync(null, cancellationToken);
-
-    public Task<IReadOnlyList<OfficerOrderDto>> ListAsync(string? status) =>
-        ListAsync(status, CancellationToken.None);
-
     public async Task<IReadOnlyList<OfficerOrderDto>> ListAsync(
         string? status,
         CancellationToken cancellationToken)
@@ -26,11 +20,6 @@ public sealed class OrdersApiClient(HttpClient http)
 
         return await http.GetFromJsonAsync<List<OfficerOrderDto>>(path, cancellationToken) ?? [];
     }
-
-    public Task<HttpResponseMessage> ChangeStatusAsync(
-        int orderId,
-        ChangeOrderStatusRequest request) =>
-        ChangeStatusAsync(orderId, request, CancellationToken.None);
 
     public Task<HttpResponseMessage> ChangeStatusAsync(
         int orderId,
