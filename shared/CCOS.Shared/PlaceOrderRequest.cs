@@ -11,7 +11,7 @@ namespace CCOS.Shared;
 public record PlaceOrderRequest(
     [Required(ErrorMessage = "Add at least one item to the order.")]
     [MinLength(1, ErrorMessage = "Add at least one item to the order.")]
-    [MaxLength(PlaceOrderRequest.MaxLinesLimit, ErrorMessage = "An order can have at most 50 lines.")]
+    [MaxLength(PlaceOrderRequest.MaxLinesLimit, ErrorMessage = "An order can have at most {1} lines.")]
     IReadOnlyList<OrderLineRequest> Lines)
 {
     // The attribute above needs a real constant, so the number lives here and stays private.
@@ -31,7 +31,7 @@ public record OrderLineRequest(
     [Range(1, int.MaxValue, ErrorMessage = "Pick a product or ticket for every line.")]
     int ProductId,
 
-    [Range(1, OrderLineRequest.MaxQuantityLimit, ErrorMessage = "Quantity must be from 1 to 100.")]
+    [Range(1, OrderLineRequest.MaxQuantityLimit, ErrorMessage = "Quantity must be from {1} to {2}.")]
     int Quantity)
 {
     // The attribute above needs a real constant, so the number lives here and stays private.
