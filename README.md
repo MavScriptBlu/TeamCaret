@@ -12,14 +12,14 @@ Built by **Team Caret** for Software Architecture over seven sprints, using Scru
 
 ## What it does
 
-**For members and guests**
+### For members and guests
 
 - Browse merch with photos, sizes and member prices, and see upcoming events with their venues.
 - Put merch and paid event tickets in one cart, change quantities, and check out.
 - RSVP to free events with one click, and cancel an RSVP.
 - See past orders and upcoming events under **My orders**.
 
-**For officers**
+### For officers
 
 - Add, edit, remove and restore products, events and venues, and upload product photos.
 - See every order, filter by status, and mark it paid, picked up or canceled (with a confirm step).
