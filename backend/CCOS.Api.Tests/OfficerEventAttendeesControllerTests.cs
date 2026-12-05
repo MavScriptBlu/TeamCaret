@@ -69,7 +69,7 @@ public sealed class OfficerEventAttendeesControllerTests :
     }
 
     [Fact]
-    public async Task Officer_list_and_attendee_rows_count_each_live_ticket_with_name_and_status()
+    public async Task Officer_attendee_list_groups_tickets_by_customer_type_and_status_and_count_matches_tickets()
     {
         EventAttendeesDto? response = await _officer.GetFromJsonAsync<EventAttendeesDto>(AttendeesPath(_mainEventId));
         List<OfficerEventDto>? events = await _officer.GetFromJsonAsync<List<OfficerEventDto>>("/api/events/officer");
@@ -77,18 +77,22 @@ public sealed class OfficerEventAttendeesControllerTests :
         Assert.NotNull(response);
         Assert.Equal(_mainEventId, response.EventId);
         Assert.Equal("Workshop", response.EventName);
-        Assert.Equal(3, response.Attendees.Count);
-        Assert.Equal(2, response.Attendees.Count(attendee => attendee.Name == "Ava Stone"));
-        Assert.Contains(response.Attendees, attendee => attendee.Name == "Ava Stone"
-            && attendee.TicketName == "General"
-            && attendee.OrderStatus == OrderStatuses.Paid);
-        Assert.Contains(response.Attendees, attendee => attendee.Name == "Ben Lee"
-            && attendee.TicketName == "General"
-            && attendee.OrderStatus == OrderStatuses.Pending);
+        EventAttendeeDto[] expectedAttendees =
+        [
+            new("Chris Kim", "General", OrderStatuses.Paid, 1),
+            new("Chris Kim", "General", OrderStatuses.Paid, 1),
+            new("Ben Lee", "General", OrderStatuses.Pending, 1),
+            new("Ava Stone", "General", OrderStatuses.Paid, 3),
+            new("Ava Stone", "General", OrderStatuses.Pending, 1),
+            new("Ava Stone", "VIP", OrderStatuses.Paid, 1),
+        ];
+        Assert.Equal(expectedAttendees, response.Attendees);
 
         Assert.NotNull(events);
         OfficerEventDto mainEvent = Assert.Single(events, item => item.Event.EventId == _mainEventId);
-        Assert.Equal(response.Attendees.Count, mainEvent.GoingCount);
+        int quantityTotal = response.Attendees.Sum(attendee => attendee.Quantity);
+        Assert.Equal(8, quantityTotal);
+        Assert.Equal(quantityTotal, mainEvent.GoingCount);
     }
 
     [Fact]
@@ -101,7 +105,7 @@ public sealed class OfficerEventAttendeesControllerTests :
         Assert.DoesNotContain(response.Attendees, attendee => attendee.Name == "Canceled Person");
         Assert.NotNull(events);
         OfficerEventDto mainEvent = Assert.Single(events, item => item.Event.EventId == _mainEventId);
-        Assert.Equal(3, mainEvent.GoingCount);
+        Assert.Equal(8, mainEvent.GoingCount);
     }
 
     [Fact]
@@ -185,19 +189,20 @@ public sealed class OfficerEventAttendeesControllerTests :
     private async Task SeedAsync(AppDbContext db)
     {
         Venue venue = new() { Name = "Attendee Venue", Capacity = 100 };
-        Event mainEvent = NewEvent(venue, "Workshop", active: true, sold: 3);
+        Event mainEvent = NewEvent(venue, "Workshop", active: true, sold: 8);
         Event otherEvent = NewEvent(venue, "Other Workshop", active: true, sold: 1);
         Event inactiveEvent = NewEvent(venue, "Inactive Workshop", active: false, sold: 1);
         Event emptyEvent = NewEvent(venue, "Empty Workshop", active: true, sold: 0);
         Event canceledOrderEvent = NewEvent(venue, "Canceled Order Workshop", active: true, sold: 0);
         TicketType mainTicket = NewTicket(mainEvent, "General");
+        TicketType secondMainTicket = NewTicket(mainEvent, "VIP");
         TicketType otherTicket = NewTicket(otherEvent, "Other ticket");
         TicketType inactiveTicket = NewTicket(inactiveEvent, "General");
         TicketType emptyTicket = NewTicket(emptyEvent, "General");
         TicketType canceledOrderTicket = NewTicket(canceledOrderEvent, "General");
 
         db.Events.AddRange(mainEvent, otherEvent, inactiveEvent, emptyEvent, canceledOrderEvent);
-        db.TicketTypes.AddRange(mainTicket, otherTicket, inactiveTicket, emptyTicket, canceledOrderTicket);
+        db.TicketTypes.AddRange(mainTicket, secondMainTicket, otherTicket, inactiveTicket, emptyTicket, canceledOrderTicket);
         await db.SaveChangesAsync();
 
         _mainEventId = mainEvent.EventId;
@@ -206,27 +211,31 @@ public sealed class OfficerEventAttendeesControllerTests :
         _emptyEventId = emptyEvent.EventId;
         _canceledOrderEventId = canceledOrderEvent.EventId;
 
-        await AddOrderAsync(db, _mainEventId, mainTicket, "Ava", "Stone", OrderStatuses.Paid, RegistrationStatus.Purchased, 2);
-        await AddOrderAsync(db, _mainEventId, mainTicket, "Ben", "Lee", OrderStatuses.Pending, RegistrationStatus.Purchased, 1);
-        await AddOrderAsync(db, _mainEventId, mainTicket, "Canceled", "Person", OrderStatuses.Canceled, RegistrationStatus.Canceled, 1);
-        await AddOrderAsync(db, _otherEventId, otherTicket, "Other Event", "Person", OrderStatuses.Paid, RegistrationStatus.Purchased, 1);
-        await AddOrderAsync(db, _inactiveEventId, inactiveTicket, "Inactive", "Person", OrderStatuses.Paid, RegistrationStatus.Purchased, 1);
-        await AddOrderAsync(db, _canceledOrderEventId, canceledOrderTicket, "Stale Order", "Person", OrderStatuses.Canceled, RegistrationStatus.Purchased, 1);
+        Customer ava = new() { FirstName = "Ava", LastName = "Stone" };
+        await AddOrderAsync(db, _mainEventId, mainTicket, ava, OrderStatuses.Paid, RegistrationStatus.Purchased, 3);
+        await AddOrderAsync(db, _mainEventId, mainTicket, ava, OrderStatuses.Pending, RegistrationStatus.Purchased, 1);
+        await AddOrderAsync(db, _mainEventId, secondMainTicket, ava, OrderStatuses.Paid, RegistrationStatus.Purchased, 1);
+        await AddOrderAsync(db, _mainEventId, mainTicket, new Customer { FirstName = "Ben", LastName = "Lee" }, OrderStatuses.Pending, RegistrationStatus.Purchased, 1);
+        await AddOrderAsync(db, _mainEventId, mainTicket, new Customer { FirstName = "Chris", LastName = "Kim" }, OrderStatuses.Paid, RegistrationStatus.Purchased, 1);
+        await AddOrderAsync(db, _mainEventId, mainTicket, new Customer { FirstName = "Chris", LastName = "Kim" }, OrderStatuses.Paid, RegistrationStatus.Purchased, 1);
+        await AddOrderAsync(db, _mainEventId, mainTicket, new Customer { FirstName = "Canceled", LastName = "Person" }, OrderStatuses.Canceled, RegistrationStatus.Canceled, 1);
+        await AddOrderAsync(db, _otherEventId, otherTicket, new Customer { FirstName = "Other Event", LastName = "Person" }, OrderStatuses.Paid, RegistrationStatus.Purchased, 1);
+        await AddOrderAsync(db, _inactiveEventId, inactiveTicket, new Customer { FirstName = "Inactive", LastName = "Person" }, OrderStatuses.Paid, RegistrationStatus.Purchased, 1);
+        await AddOrderAsync(db, _canceledOrderEventId, canceledOrderTicket, new Customer { FirstName = "Stale Order", LastName = "Person" }, OrderStatuses.Canceled, RegistrationStatus.Purchased, 1);
     }
 
     private static async Task AddOrderAsync(
         AppDbContext db,
         int eventId,
         TicketType ticket,
-        string firstName,
-        string lastName,
+        Customer customer,
         string orderStatus,
         RegistrationStatus registrationStatus,
         int quantity)
     {
         Order order = new()
         {
-            Customer = new Customer { FirstName = firstName, LastName = lastName },
+            Customer = customer,
             OrderDate = DateTime.UtcNow,
             Status = orderStatus,
             TotalAmount = ticket.Price * quantity,

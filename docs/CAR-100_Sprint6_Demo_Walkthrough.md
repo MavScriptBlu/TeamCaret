@@ -74,7 +74,7 @@ Say: officers can see every order, update it as people pay and pick up, and see 
 | 17 | On the guest's order, **Cancel order** | It asks first ("Cancel order?"). After **Yes, cancel order**, it's Canceled, and the T-shirt stock and the event seat go back. |
 | 18 | Click the **Canceled** chip | Only the guest's order |
 | 19 | Sidebar: **Manage events**, open **Capture the Flag Night** | **1 of 50 going** |
-| 20 | Click **Who's coming** | Member Sample · General · a **Picked up** tag |
+| 20 | Click **Who's coming** | Member Sample · General × 1 · a **Picked up** tag |
 | 21 | Back, then **Who's coming** on Resume and LinkedIn Night | "No one has signed up for this event yet": the guest's canceled order doesn't count |
 | 22 | Optional: log in as member@ and open **My orders** | The order now says **Picked up** |
 
