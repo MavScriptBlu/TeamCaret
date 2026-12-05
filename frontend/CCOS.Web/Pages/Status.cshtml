@@ -4,9 +4,25 @@
     ViewData["Title"] = Model.Heading;
 }
 
-@* Shown for "not found", "the API can't be reached" and other errors with no page of their own (CAR-60). *@
-<section class="status-card" role="alert" aria-labelledby="statusTitle">
+@* Shown for "not found", "the API can't be reached" and other errors with no page of their own (CAR-60).
+   Same look as the empty cart and My orders boxes (CAR-118), with a way back to merch or events. *@
+<section class="empty-state" role="alert" aria-labelledby="statusTitle">
+    @if (Model.Code == StatusCodes.Status404NotFound)
+    {
+        @* Magnifying glass: we looked and it isn't there. *@
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4M8.5 11h5" /></svg>
+    }
+    else
+    {
+        @* Warning triangle for everything else. *@
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2L12 3z" /><path d="M12 10v5M12 18h.01" /></svg>
+    }
+
     <h1 id="statusTitle">@Model.Heading</h1>
     <p>@Model.Message</p>
-    <a class="status-link" href="/Products">Back to merch</a>
+
+    <div class="empty-state-links">
+        <a class="empty-state-button" asp-page="/Products/Index">Shop merch</a>
+        <a class="empty-state-button empty-state-button-quiet" asp-page="/Events/Index">See events</a>
+    </div>
 </section>

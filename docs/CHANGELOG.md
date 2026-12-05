@@ -2,6 +2,19 @@
 
 Database and design decisions, newest first.
 
+## 2026-12-04 · CAR-97 attendee quantities
+
+- Who's coming groups live tickets into one row per customer, purchase-time ticket name and order status, with a `quantity` in the attendee response. Different statuses for the same customer and ticket type remain separate rows; canceled registrations and registrations on canceled orders stay excluded.
+- Grouping uses the stable customer ID, not the display name. The response adds no personal data beyond the attendee name already shown to officers.
+- The Manage events "X of Y going" count still counts live ticket registrations, using the same rule as the attendee list. The attendee page sums row quantities for its ticket total.
+- Tests cover grouped quantities, different ticket types and statuses, customers with matching names, cancellation, and equality between the quantity sum and the Manage events count. SQLite successfully translates the grouped query.
+## 2026-12-03 · CAR-118 Friendly not-found and error pages, matching empty states
+
+- Not found, "the club's system isn't reachable" and the crash page now use the same centered card as the empty cart and My orders: an icon, a heading, one line on what to try, and buttons to Shop merch or See events.
+- Decision: one shared `.empty-state` style in `site.css` instead of a copy per page. A missing event, a missing venue and an empty Who's coming list use it too, each with a button back to the right list.
+- The crash page shows no technical details. It only keeps the lookup code, worded as something to share with an officer.
+- The short "nothing here" boxes (`.events-empty`, `.products-empty`) got the same card look, with rgb colors instead of hex.
+
 ## 2026-12-02 · Event banners
 
 - Events showed the same gray box with a calendar icon where a picture should be. Now every event card, event page, News card and the officer Manage events list shows a banner in the club colors.

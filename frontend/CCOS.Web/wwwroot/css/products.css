@@ -273,12 +273,14 @@ a.product-card:hover {
     }
 
 /* ---------- Empty and error states ---------- */
+/* Short "nothing here" lines. Same card as .empty-state in site.css (CAR-118). */
 .products-empty {
-    max-width: 580px;
+    max-width: 520px;
     margin: var(--s5) auto;
-    padding: var(--s4);
+    padding: var(--s5);
     text-align: center;
-    background: #e7e2e0;
+    background: var(--raised);
+    border: 1px solid var(--divider);
     border-radius: var(--r-sm);
 }
 
