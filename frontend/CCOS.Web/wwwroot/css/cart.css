@@ -434,3 +434,21 @@
     .checkout-line-qty { grid-area: qty; }
     .checkout-line .cart-line-total { grid-area: total; }
 }
+
+/* Phones (CAR-117): the order confirmation table keeps all four columns at about 390px,
+   so tighten the padding and keep money amounts on one line. */
+@media (width <= 600px) {
+    .confirmation-items {
+        font-size: 0.9rem;
+    }
+
+    .confirmation-items th,
+    .confirmation-items td {
+        padding: var(--s2) var(--s1);
+    }
+
+    .confirmation-items td:not(:first-child) {
+        overflow-wrap: normal;
+        white-space: nowrap;
+    }
+}
