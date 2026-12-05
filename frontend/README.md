@@ -14,3 +14,6 @@ Planned project (create with `dotnet new webapp` when implementation starts):
   database directly. Handles login/register, product and event browsing,
   checkout, order history, and officer admin screens (products, venues,
   events, member dues, officer promotion).
+
+Merch photos for the store live in `CCOS.Web/wwwroot/Images/Merch/`. See
+`docs/frontend/README.md` (Merch photos) for how a product gets matched to its photo.

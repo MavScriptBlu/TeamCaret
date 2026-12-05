@@ -1,10 +1,12 @@
 (function () {
-    var dialog = document.getElementById('cancelOrderDialog');
-    var orderId = document.getElementById('cancelOrderId');
-    var confirmButton = document.getElementById('confirmOrderCancel');
-    var dismissButton = document.getElementById('dismissOrderCancel');
+    var dialog = document.getElementById('orderActionDialog');
+    var title = document.getElementById('orderActionTitle');
+    var message = document.getElementById('orderActionMessage');
+    var disclaimer = document.getElementById('orderActionDisclaimer');
+    var confirmButton = document.getElementById('confirmOrderAction');
+    var dismissButton = document.getElementById('dismissOrderAction');
 
-    if (!dialog || !orderId || !confirmButton || !dismissButton) return;
+    if (!dialog || !title || !message || !disclaimer || !confirmButton || !dismissButton) return;
 
     var pendingForm = null;
     var opener = null;
@@ -27,17 +29,23 @@
     }
 
     document.addEventListener('click', function (event) {
-        var button = event.target.closest('[data-order-cancel-button]');
+        var button = event.target.closest('[data-order-action-button]');
         if (!button) return;
 
-        var form = button.closest('[data-order-cancel-form]');
+        var form = button.closest('form');
         var card = button.closest('.order-card');
         if (!form || !card) return;
 
         pendingForm = form;
         opener = button;
         highlightedCard = card;
-        orderId.textContent = '#' + (button.dataset.orderId || '?');
+        title.textContent = button.dataset.confirmTitle;
+        message.textContent = button.dataset.confirmMessage;
+        confirmButton.textContent = button.dataset.confirmText;
+        disclaimer.hidden = button.dataset.confirmDisclaimer !== 'true';
+        dialog.setAttribute('aria-describedby', disclaimer.hidden
+            ? 'orderActionMessage'
+            : 'orderActionMessage orderActionDisclaimer');
         card.classList.add('is-delete-confirming');
 
         dialog.showModal();
@@ -46,7 +54,10 @@
     });
 
     confirmButton.addEventListener('click', function () {
-        if (pendingForm) pendingForm.requestSubmit();
+        if (!pendingForm || confirmButton.disabled) return;
+
+        confirmButton.disabled = true;
+        pendingForm.requestSubmit();
     });
 
     dismissButton.addEventListener('click', function () {
@@ -60,6 +71,7 @@
         pendingForm = null;
         opener = null;
         highlightedCard = null;
+        confirmButton.disabled = false;
         dialog.style.left = '';
         dialog.style.top = '';
         dialog.style.transform = '';

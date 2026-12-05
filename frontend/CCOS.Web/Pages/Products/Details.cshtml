@@ -19,45 +19,75 @@
 <partial name="_CartMessage" />
 
 <div class="product-detail">
-    <section class="product-gallery" aria-label="@product.Name photos">
-        <div class="product-photo product-photo-main"
-             role="img"
-             aria-label="Main photo placeholder for @product.Name">
-            @* Placeholder for the main product photo, remove when actual photo is available *@
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="3" y="3" width="18" height="18" rx="2" />
-                <circle cx="8.5" cy="8.5" r="1.5" />
-                <path d="m21 15-5-5L5 21" />
-            </svg>
-            <span>Main photo</span>
-        </div>
+    @* The officer's uploaded photo when there is one, then the merch photos matched from the
+       product name (Services/ProductPhotos.cs, CAR-111). Products with no photo keep the
+       placeholder boxes below. *@
+    @{
+        IReadOnlyList<ProductPhoto> photos = Model.Photos;
+    }
+    @if (photos.Count > 0)
+    {
+        <section class="product-gallery" aria-label="@product.Name photos">
+            <div class="product-photo product-photo-main">
+                <img src="@Url.Content(photos[0].Path)" alt="@photos[0].AltText" />
+            </div>
 
-        <div class="product-thumbnails">
-            <div class="product-photo"
+            @* Only show the small photo row when there's more than the main photo to show. *@
+            @if (photos.Count > 1)
+            {
+                <div class="product-thumbnails">
+                    @foreach (ProductPhoto extraPhoto in photos.Skip(1))
+                    {
+                        <div class="product-photo">
+                            <img src="@Url.Content(extraPhoto.Path)" alt="@extraPhoto.AltText" loading="lazy" decoding="async" />
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+    }
+    else
+    {
+        <section class="product-gallery" aria-label="@product.Name photos">
+            <div class="product-photo product-photo-main"
                  role="img"
-                 aria-label="Second photo placeholder for @product.Name">
+                 aria-label="Main photo placeholder for @product.Name">
                 @* Placeholder for the main product photo, remove when actual photo is available *@
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <rect x="3" y="3" width="18" height="18" rx="2" />
                     <circle cx="8.5" cy="8.5" r="1.5" />
                     <path d="m21 15-5-5L5 21" />
                 </svg>
-                <span>Photo 2</span>
+                <span>Main photo</span>
             </div>
 
-            <div class="product-photo"
-                 role="img"
-                 aria-label="Third photo placeholder for @product.Name">
-                @* Placeholder for the main product photo, remove when actual photo is available *@
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <rect x="3" y="3" width="18" height="18" rx="2" />
-                    <circle cx="8.5" cy="8.5" r="1.5" />
-                    <path d="m21 15-5-5L5 21" />
-                </svg>
-                <span>Photo 3</span>
+            <div class="product-thumbnails">
+                <div class="product-photo"
+                     role="img"
+                     aria-label="Second photo placeholder for @product.Name">
+                    @* Placeholder for the main product photo, remove when actual photo is available *@
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="3" y="3" width="18" height="18" rx="2" />
+                        <circle cx="8.5" cy="8.5" r="1.5" />
+                        <path d="m21 15-5-5L5 21" />
+                    </svg>
+                    <span>Photo 2</span>
+                </div>
+
+                <div class="product-photo"
+                     role="img"
+                     aria-label="Third photo placeholder for @product.Name">
+                    @* Placeholder for the main product photo, remove when actual photo is available *@
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="3" y="3" width="18" height="18" rx="2" />
+                        <circle cx="8.5" cy="8.5" r="1.5" />
+                        <path d="m21 15-5-5L5 21" />
+                    </svg>
+                    <span>Photo 3</span>
+                </div>
             </div>
-        </div>
-    </section>
+        </section>
+    }
 
     <section class="product-info" aria-labelledby="product-name">
         <p class="product-category">@product.Category</p>
@@ -99,7 +129,6 @@
                            name="quantity"
                            type="number"
                            min="1"
-                           max="@Cart.LimitPerLine(product.StockQuantity)"
                            value="1"
                            required />
                 </div>

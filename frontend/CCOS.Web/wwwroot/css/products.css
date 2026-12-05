@@ -1,8 +1,20 @@
 /* Product browse page (/Products). Uses the variables from site.css. */
 
+/* ---------- Merch banner ----------
+   The club finally has a real photo for the banner from the first wireframe: all the merch laid
+   out together. Kept short so the products still show without much scrolling (CAR-75). */
+.products-banner {
+    display: block;
+    width: 100%;
+    height: clamp(120px, 22vw, 220px);
+    margin-bottom: var(--s4);
+    border-radius: var(--r-sm);
+    object-fit: cover;
+    object-position: center 55%;
+}
+
 /* ---------- Header block: logo, title, tagline ----------
-   Kept compact (CAR-75) so the products show without scrolling. The big empty banner from the
-   first wireframe is gone until the club has a real photo for it. */
+   Kept compact (CAR-75) so the products show without scrolling. */
 .products-hero {
     display: flex;
     align-items: center;
@@ -152,6 +164,13 @@ a.product-card:hover {
     background: #e7e2e0;
 }
 
+    /* A real merch photo fills the whole picture spot, cropped to fit instead of squished. */
+    .product-card-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
     .product-card-image svg {
         width: 40px;
         height: 40px;
@@ -243,7 +262,8 @@ a.product-card:hover {
     background: var(--surface);
 }
 
-    .product-card.is-out .product-card-image svg {
+    .product-card.is-out .product-card-image svg,
+    .product-card.is-out .product-card-image img {
         opacity: .5;
     }
 
@@ -253,12 +273,14 @@ a.product-card:hover {
     }
 
 /* ---------- Empty and error states ---------- */
+/* Short "nothing here" lines. Same card as .empty-state in site.css (CAR-118). */
 .products-empty {
-    max-width: 580px;
+    max-width: 520px;
     margin: var(--s5) auto;
-    padding: var(--s4);
+    padding: var(--s5);
     text-align: center;
-    background: #e7e2e0;
+    background: var(--raised);
+    border: 1px solid var(--divider);
     border-radius: var(--r-sm);
 }
 
@@ -423,9 +445,17 @@ a.product-card:hover {
     aspect-ratio: 1;
     display: grid;
     place-items: center;
+    overflow: hidden;
     background: #e7e2e0;
     border-radius: 10px;
 }
+
+    /* The merch photo fills the square, cropped to fit. */
+    .officer-product-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
 
     .officer-product-image svg {
         width: 36px;
@@ -587,6 +617,17 @@ a.product-card:hover {
 
 /* "Removed" notice on officer products, events and venues. It sits in its own row across
    the top of the details, so it never covers them (CAR-81). */
+/* CAR-122: who removed it, and when. */
+.officer-stamp {
+    display: block;
+    margin-top: var(--s1);
+    font-weight: 600;
+}
+
+.order-stamp {
+    color: var(--muted);
+}
+
 .officer-deactivated {
     grid-column: 1 / -1;
     margin: 0;
@@ -888,6 +929,10 @@ a.product-card:hover {
     overflow-wrap: anywhere;
 }
 
+    .order-card .venue-fact strong {
+        white-space: nowrap;
+    }
+
     .venue-fact svg {
         flex: none;
         width: 16px;
@@ -954,4 +999,41 @@ a.product-card:hover {
     margin: auto 0 0;
     padding-top: var(--s2);
     border-top: 1px solid var(--divider);
+}
+
+/* ---------- Phones (CAR-117) ----------
+   Officer Orders, Who's coming and the other officer lists at about 390px: bigger tap targets,
+   a smaller page heading, and card buttons that share the row instead of crowding one side. */
+@media (width <= 600px) {
+    .officer-head h1 {
+        font-size: 28px;
+    }
+
+    .officer-pill,
+    .officer-delete,
+    .products-chip {
+        min-height: 44px;
+    }
+
+    .venue-card-actions {
+        gap: var(--s3);
+    }
+
+        .venue-card-actions > * {
+            flex: 1 1 auto;
+        }
+
+        .venue-card-actions .officer-pill,
+        .venue-card-actions .officer-delete {
+            width: 100%;
+            justify-content: center;
+        }
+
+    .officer-delete-dialog-actions {
+        flex-wrap: wrap;
+    }
+
+        .officer-delete-dialog-actions > * {
+            flex: 1 1 auto;
+        }
 }

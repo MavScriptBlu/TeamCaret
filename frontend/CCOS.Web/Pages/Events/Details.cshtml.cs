@@ -244,6 +244,28 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
         return RedirectToPage("/Events/Details", new { id = eventInfo.EventId });
     }
 
+    // Puts the tickets in the cart, never more than the seats left (which counts tickets already
+    // reserved, CAR-102) or 100 at a time (CAR-103), and saves the message for the event page.
+    private void AddTicketsToCart(EventInfo eventInfo, TicketTypeInfo ticketType, int quantity)
+    {
+        var cart = HttpContext.GetCart();
+        var max = Cart.LimitPerLine(cart.MaxTickets(eventInfo.EventId, ticketType.TicketTypeId, eventInfo.SeatsLeft));
+        if (max == 0 && cart.TicketsFor(eventInfo.EventId) > 0)
+        {
+            TempData[CartMessages.ErrorKey] = "Your cart already has all the seats left for this event.";
+            return;
+        }
+
+        var result = cart.Add(CartItemKind.Ticket, ticketType.TicketTypeId, eventInfo.EventId, quantity, max);
+        if (result != CartAddResult.NoneAvailable)
+        {
+            HttpContext.SaveCart(cart);
+        }
+
+        CartMessages.Put(TempData, result, $"{eventInfo.Name} – {ticketType.Name} ticket", quantity,
+            cart.QuantityOf(CartItemKind.Ticket, ticketType.TicketTypeId), max);
+    }
+
     // Why these tickets can't go in the cart, or null when they can: tickets not on sale, a ticket
     // type that isn't on sale, or a quantity under 1.
     private string? WhyNotAdded(EventInfo eventInfo, TicketTypeInfo? ticketType, int quantity) =>
@@ -412,23 +434,7 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
             return backToEvent;
         }
 
-        var cart = HttpContext.GetCart();
-        // Seats left counts tickets already reserved (CAR-102), so a sold out event can't go in the cart.
-        var max = Cart.LimitPerLine(cart.MaxTickets(eventId, ticketTypeId, eventInfo.SeatsLeft));
-        if (max == 0 && cart.TicketsFor(eventId) > 0)
-        {
-            TempData[CartMessages.ErrorKey] = "Your cart already has all the seats left for this event.";
-            return backToEvent;
-        }
-
-        var result = cart.Add(CartItemKind.Ticket, ticketTypeId, eventId, quantity, max);
-        if (result != CartAddResult.NoneAvailable)
-        {
-            HttpContext.SaveCart(cart);
-        }
-
-        CartMessages.Put(TempData, result, $"{eventInfo.Name} – {ticketType.Name} ticket", quantity,
-            cart.QuantityOf(CartItemKind.Ticket, ticketTypeId), max);
+        AddTicketsToCart(eventInfo, ticketType, quantity);
         return backToEvent;
     }
 

@@ -46,7 +46,10 @@ public sealed class CartLoader(ProductsApiClient productsApi, EventsApiClient ev
                 changed = true;
             }
 
-            lines.Add(new CartLine(item.Key, found.Name, found.Detail, found.Href, found.PriceTag!, found.UnitPrice, quantity, found.Available));
+            lines.Add(new CartLine(item.Key, found.Name, found.Detail, found.Href, found.PriceTag!, found.UnitPrice, quantity, found.Available)
+            {
+                LoweredFrom = quantity < item.Quantity ? item.Quantity : null,
+            });
         }
 
         return new CartLoadResult(lines, notices, changed);
@@ -196,4 +199,10 @@ public sealed record CartLine(string Key, string Name, string Detail, string Hre
 
     /// <summary>The line total as text, for example "$30.00" or "Free".</summary>
     public string LineTotalText => Money.Format(LineTotal);
+
+    /// <summary>
+    /// What the cart asked for before this load lowered the line to what's left, or null when it
+    /// wasn't lowered. Checkout marks the line with it (CAR-107).
+    /// </summary>
+    public int? LoweredFrom { get; init; }
 }

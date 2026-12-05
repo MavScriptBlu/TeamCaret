@@ -17,9 +17,6 @@ public sealed class OrderRepository(AppDbContext db, TicketBookingRepository tic
     /// <summary>The status every new order starts in. An officer marks it paid later.</summary>
     public static readonly string PendingStatus = OrderStatuses.Pending;
 
-    public Task<IReadOnlyList<Order>> ListForOfficerAsync(CancellationToken cancellationToken) =>
-        ListForOfficerAsync(null, cancellationToken);
-
     public async Task<IReadOnlyList<Order>> ListForOfficerAsync(
         string? status,
         CancellationToken cancellationToken)
@@ -27,7 +24,9 @@ public sealed class OrderRepository(AppDbContext db, TicketBookingRepository tic
         IQueryable<Order> orders = db.Orders
             .AsNoTracking()
             .Include(order => order.Customer)
-            .Include(order => order.OrderLines);
+            .Include(order => order.OrderLines)
+                .ThenInclude(line => line.TicketRegistrations)
+                    .ThenInclude(registration => registration.Event);
 
         if (status is not null)
         {
@@ -51,6 +50,8 @@ public sealed class OrderRepository(AppDbContext db, TicketBookingRepository tic
         Order? order = await db.Orders
             .Include(candidate => candidate.Customer)
             .Include(candidate => candidate.OrderLines)
+                .ThenInclude(line => line.TicketRegistrations)
+                    .ThenInclude(registration => registration.Event)
             .SingleOrDefaultAsync(candidate => candidate.OrderId == orderId, cancellationToken);
 
         if (order is null)
@@ -175,6 +176,7 @@ public sealed class OrderRepository(AppDbContext db, TicketBookingRepository tic
             .Where(order => order.CustomerId == customerId)
             .Include(order => order.OrderLines)
                 .ThenInclude(line => line.TicketRegistrations)
+                    .ThenInclude(registration => registration.Event)
             .AsSplitQuery()
             .OrderByDescending(order => order.OrderDate)
             .ThenByDescending(order => order.OrderId)

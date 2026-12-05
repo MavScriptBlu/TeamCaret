@@ -7,10 +7,14 @@
         return;
     }
 
+    // Same picture types the server takes (ProductPhotoRules). The server checks the file
+    // itself too, so this is only an early heads up.
+    var allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
     function isImageFile(file) {
         return file &&
             typeof file.type === "string" &&
-            file.type.toLowerCase().indexOf("image/") === 0;
+            allowedTypes.indexOf(file.type.toLowerCase()) !== -1;
     }
 
     function showFile(dropZone, file) {
@@ -24,7 +28,7 @@
         }
 
         if (isImageFile(file) === false) {
-            status.textContent = "That file isn't an image. Choose an image file.";
+            status.textContent = "That file isn't a JPEG, PNG or WebP picture. Pick a photo file.";
             input.setAttribute("aria-invalid", "true");
 
             if (!status.id) {
@@ -57,11 +61,10 @@
         preview.src = previewUrl;
         preview.hidden = false;
         placeholder.hidden = true;
-        status.textContent = "Selected " + file.name + ". Click or drop to replace.";
+        preview.alt = "Preview of the photo you picked";
+        status.textContent = "Selected " + file.name + ". It saves when you press Save. Click or drop to pick a different one.";
 
-        // These files are for local preview only, not form submission.
-        // Clearing also lets the user choose the same file again.
-        input.value = "";
+        // CAR-111: the input is the real upload now, so keep the file in it for Save.
     }
 
     dropZones.forEach(function (dropZone) {
@@ -100,6 +103,11 @@
 
             var files = event.dataTransfer && event.dataTransfer.files;
             if (files && files.length > 0) {
+                // Put the dropped file in the real input, so it goes up with the form.
+                if (isImageFile(files[0])) {
+                    input.files = files;
+                }
+
                 showFile(dropZone, files[0]);
             }
         });

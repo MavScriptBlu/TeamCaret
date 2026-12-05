@@ -221,3 +221,16 @@
     background: rgb(246 238 240);
     border-color: var(--maroon);
 }
+
+/* Phones (CAR-117): My orders at about 390px. The status pill drops under the order number
+   instead of squeezing it, and the empty-state buttons share the row. */
+@media (width <= 600px) {
+    .order-head {
+        flex-direction: column;
+        gap: var(--s2);
+    }
+
+    .orders-empty-links > * {
+        flex: 1 1 auto;
+    }
+}

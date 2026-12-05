@@ -156,6 +156,36 @@ public class CheckoutModelTests
     }
 
     [Fact]
+    public async Task A_lowered_line_is_marked_on_the_review()
+    {
+        CartTestContext.Attach(_model, Shirts(5));
+        RespondWithShirt(stock: 3);
+
+        await _model.OnGetAsync(CancellationToken.None);
+
+        CartLine line = Assert.Single(_model.Lines);
+        Assert.Equal(3, line.Quantity);
+        Assert.Equal(5, line.LoweredFrom);
+    }
+
+    [Fact]
+    public async Task Place_order_with_quantities_the_page_did_not_show_is_shown_again_instead_of_ordered()
+    {
+        // The page showed 5 shirts, but the cart has 3 by now (lowered in another tab, for example).
+        HttpContext http = CartTestContext.Attach(_model, Shirts(3));
+        RespondWithShirt(stock: 10);
+        MockedRequest post = _mockHttp.When(HttpMethod.Post, OrdersUrl);
+        post.Respond(HttpStatusCode.Created);
+        _model.Seen = new Dictionary<string, int> { [http.GetCart().Items.Single().Key] = 5 };
+
+        IActionResult result = await _model.OnPostAsync(CancellationToken.None);
+
+        Assert.IsType<PageResult>(result);
+        Assert.Equal(CheckoutModel.CartChanged, _model.ErrorMessage);
+        Assert.Equal(0, _mockHttp.GetMatchCount(post));
+    }
+
+    [Fact]
     public async Task An_expired_sign_in_goes_to_log_in_and_back()
     {
         CartTestContext.Attach(_model, Shirts(1));

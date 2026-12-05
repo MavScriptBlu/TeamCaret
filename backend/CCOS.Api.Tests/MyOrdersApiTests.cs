@@ -118,9 +118,13 @@ public sealed class MyOrdersApiTests : IClassFixture<WebApplicationFactory<Progr
 
         OrderDto order = Assert.Single(mine!);
         Assert.Equal("Pending", order.Status);
-        Assert.Null(order.Lines.Single(line => line.ProductId == _shirtId).EventId);
+        OrderLineDto shirt = order.Lines.Single(line => line.ProductId == _shirtId);
+        Assert.Null(shirt.EventId);
+        Assert.Null(shirt.EventName);
         OrderLineDto tickets = order.Lines.Single(line => line.ProductId == _workshopTicketId);
+        Assert.Equal("General", tickets.Name);
         Assert.Equal(_workshopEventId, tickets.EventId);
+        Assert.Equal("Linux Workshop", tickets.EventName);
         Assert.Equal(2, tickets.Quantity);
     }
 

@@ -1,53 +1,44 @@
 ﻿@model CCOS.Web.Pages.Officer.Products.ProductInput
+@using CCOS.Web.Services
 @{
     var isEdit = ViewData["IsEdit"] is true;
+    // Edit passes in the photo the product shows today, so the box can preview it.
+    ProductPhoto? currentPhoto = ViewData["CurrentPhoto"] as ProductPhoto;
 }
 
-<form method="post" class="event-form product-create-form">
+<form method="post" enctype="multipart/form-data" class="event-form product-create-form">
     <div asp-validation-summary="ModelOnly" class="product-validation-summary" role="alert"></div>
 
     <div class="product-create-grid">
-        <div class="product-create-images" aria-label="Product images">
+        @* CAR-111: one real photo per product. JPEG, PNG or WebP up to 5 MB (ProductPhotoRules).
+           On Edit the box starts with the photo the product shows today. *@
+        <div class="product-create-images" aria-label="Product photo">
             <label class="event-form-image product-image-drop product-image-drop-large" data-image-drop>
-                <input class="event-form-file" type="file" accept="image/*"
-                       aria-label="@(isEdit ? "Change primary product image" : "Choose primary product image")"
+                <input asp-for="Photo" class="event-form-file" type="file"
+                       accept="image/jpeg,image/png,image/webp"
+                       aria-label="@(isEdit ? "Change product photo" : "Choose product photo")"
                        data-image-input />
-                <img class="product-image-preview" data-image-preview alt="" hidden />
-                <svg viewBox="0 0 24 24" aria-hidden="true" data-image-placeholder>
-                    <rect x="3" y="3" width="18" height="18" rx="2" />
-                    <circle cx="8.5" cy="8.5" r="1.5" />
-                    <path d="m21 15-5-5L5 21" />
-                </svg>
-                <span data-image-status aria-live="polite">@(isEdit ? "Change: image" : "Image 1 — click or drop an image")</span>
+                @if (currentPhoto is not null)
+                {
+                    <img class="product-image-preview" data-image-preview src="@Url.Content(currentPhoto.Path)" alt="Current photo: @currentPhoto.AltText" />
+                    <svg viewBox="0 0 24 24" aria-hidden="true" data-image-placeholder hidden>
+                        <rect x="3" y="3" width="18" height="18" rx="2" />
+                        <circle cx="8.5" cy="8.5" r="1.5" />
+                        <path d="m21 15-5-5L5 21" />
+                    </svg>
+                }
+                else
+                {
+                    <img class="product-image-preview" data-image-preview alt="" hidden />
+                    <svg viewBox="0 0 24 24" aria-hidden="true" data-image-placeholder>
+                        <rect x="3" y="3" width="18" height="18" rx="2" />
+                        <circle cx="8.5" cy="8.5" r="1.5" />
+                        <path d="m21 15-5-5L5 21" />
+                    </svg>
+                }
+                <span data-image-status aria-live="polite">@(isEdit ? "Click or drop a photo to replace it" : "Photo: click or drop a JPEG, PNG or WebP (5 MB max)")</span>
             </label>
-
-            <div class="product-create-image-thumbnails">
-                <label class="event-form-image product-image-drop product-image-drop-small" data-image-drop>
-                    <input class="event-form-file" type="file" accept="image/*"
-                           aria-label="@(isEdit ? "Change second product image" : "Choose second product image")"
-                           data-image-input />
-                    <img class="product-image-preview" data-image-preview alt="" hidden />
-                    <svg viewBox="0 0 24 24" aria-hidden="true" data-image-placeholder>
-                        <rect x="3" y="3" width="18" height="18" rx="2" />
-                        <circle cx="8.5" cy="8.5" r="1.5" />
-                        <path d="m21 15-5-5L5 21" />
-                    </svg>
-                    <span data-image-status aria-live="polite">@(isEdit ? "Change: image" : "Image 2 — click or drop")</span>
-                </label>
-
-                <label class="event-form-image product-image-drop product-image-drop-small" data-image-drop>
-                    <input class="event-form-file" type="file" accept="image/*"
-                           aria-label="@(isEdit ? "Change third product image" : "Choose third product image")"
-                           data-image-input />
-                    <img class="product-image-preview" data-image-preview alt="" hidden />
-                    <svg viewBox="0 0 24 24" aria-hidden="true" data-image-placeholder>
-                        <rect x="3" y="3" width="18" height="18" rx="2" />
-                        <circle cx="8.5" cy="8.5" r="1.5" />
-                        <path d="m21 15-5-5L5 21" />
-                    </svg>
-                    <span data-image-status aria-live="polite">@(isEdit ? "Change: image" : "Image 3 — click or drop")</span>
-                </label>
-            </div>
+            <span asp-validation-for="Photo" class="field-validation-error"></span>
         </div>
 
         <div class="event-form-fields product-create-fields">

@@ -2,35 +2,93 @@
 
 [![Codacy Badge](https://app.codacy.com/project/badge/Grade/2475183df0864c119ed10ff384c69e47)](https://app.codacy.com/gh/MavScriptBlu/TeamCaret/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
 
-Team Caret - Agile Team Semester Project (Software Architecture)
+**Live site:** <https://ccos-web-caret26.azurewebsites.net/>
 
-CCOS lets Cyber Cougars members (and non-member guests, for public events)
-order club swag/resources and buy event tickets, while officers manage
-products, venues, events, and membership dues. Built as an ASP.NET Core MVC +
-Entity Framework Core application with a real database and role-based auth,
-scaled up from the Order Entry System (OES) pattern used in Assignment 1.1.
+CCOS is the online store and event system for the Cyber Cougars club. Members and guests buy club
+merch and event tickets in one cart. Officers run the club from the same site: they add products and
+events, manage venues, and track every order from placed to picked up.
 
-See `docs/Project Proposal_ Cyber Cougars Club Order & Event System (CCOS).md`
-for the full proposal, `docs/backend/ERD_...md` for the entity-relationship diagram,
-and `docs/backend/CyberCougar OES Schema.md` for the SQL schema.
+Built by **Team Caret** for Software Architecture over seven sprints, using Scrum with Jira.
 
-Feature-level design docs live in `docs/Jira-Archive/`, e.g.
-`docs/Jira-Archive/CAR-1_Product_CRUD_Design.md` for the Product CRUD interface + database
-design.
+## What it does
 
-## Tech Stack
+### For members and guests
 
-- ASP.NET Core (Web API backend + Razor Pages frontend)
-- ASP.NET Core (Web API backend + Razor Pages frontend)
-- Entity Framework Core
-- PostgreSQL 17 in a container for local development (Docker or Podman), via the Npgsql EF Core provider
-- SQLite sample file as a fallback when you run the API with no connection string
-- Docker/Podman containers for the API and website too (`task up` runs all three)
-- PostgreSQL 17 in a container for local development (Docker or Podman), via the Npgsql EF Core provider
-- SQLite sample file as a fallback when you run the API with no connection string
-- Docker/Podman containers for the API and website too (`task up` runs all three)
-- ASP.NET Core Identity for authentication
-- Deployed to Azure App Service with Azure Database for PostgreSQL (step by step in `docs/DEPLOYMENT_AZURE.md`)
+- Browse merch with photos, sizes and member prices, and see upcoming events with their venues.
+- Put merch and paid event tickets in one cart, change quantities, and check out.
+- RSVP to free events with one click, and cancel an RSVP.
+- See past orders and upcoming events under **My orders**.
+
+### For officers
+
+- Add, edit, remove and restore products, events and venues, and upload product photos.
+- See every order, filter by status, and mark it paid, picked up or canceled (with a confirm step).
+- See **Who's coming** to each event.
+- Every removal and status change records which officer did it and when.
+
+## Screenshots
+
+| Merch | Events |
+| ----- | ------ |
+| ![Merch page with product cards](docs/screenshots/merch.png) | ![Events page with upcoming events](docs/screenshots/events.png) |
+| **Cart and checkout** | **Officer orders** |
+| ![Cart with merch and an event ticket](docs/screenshots/cart.png) | ![Officer Orders page with status filters](docs/screenshots/officer-orders.png) |
+
+## How it's built
+
+```text
+Browser
+  -> CCOS.Web        Razor Pages website (what people see; keeps the cart in the session)
+  -> CCOS.Api        ASP.NET Core Web API (sign-in tokens, officer-only routes)
+  -> Repositories    the queries and business rules (stock, seat limits, order status)
+  -> CCOS.Data       Entity Framework Core models and migrations
+  -> PostgreSQL      Azure Database for PostgreSQL in production, a Docker container locally
+```
+
+- **.NET 10** for every project. The website never touches the database. It only calls the API,
+  and both sides share request and response types from `shared/CCOS.Shared`.
+- **ASP.NET Core Identity** for accounts, with officer and member roles. The API only takes bearer tokens.
+- **Azure App Service** hosts the website and the API (setup in `docs/DEPLOYMENT_AZURE.md`).
+- **Testing:** 500+ xUnit tests across the API, the data layer and the website. Some run against
+  real PostgreSQL to catch race conditions, like two people buying the last ticket.
+- **GitHub Actions** builds, checks formatting, runs every test, and starts the whole app in
+  containers on every pull request. **Codacy** checks code quality, and **Dependabot** opens
+  package updates weekly.
+
+## Run it locally
+
+You need Docker (or Podman) and the .NET 10 SDK.
+
+```bash
+cp .env.example .env    # the shared dev settings work as they are
+task up                 # builds and starts the database, API and website
+task migrate            # first time only: creates the tables
+```
+
+Then open <http://localhost:8080>. No [Task](https://taskfile.dev)? `docker compose up -d --build`
+does the same as `task up`. Full details are below.
+
+## Team
+
+| Name | Role |
+| ---- | ---- |
+| Dylan Morzfeld | Product Owner, full stack |
+| Blu Johnas | DevOps and database (Azure, deployment, data) |
+| Seng Lee | Frontend and officer tools |
+
+## Project docs
+
+- Proposal: `docs/Project Proposal_ Cyber Cougars Club Order & Event System (CCOS).md`
+- Database design: `docs/backend/` (ERD and schema)
+- Feature designs from Jira: `docs/Jira-Archive/`
+- Design decisions by date: `docs/CHANGELOG.md`
+- Team rules and coding standards: `docs/TEAM_RULES.md`, `docs/CODING_STANDARDS.md`
+
+---
+
+## For developers
+
+Everything below is for working on the code.
 
 ## Local Database Setup
 
@@ -152,12 +210,4 @@ TeamCaret/
 ```
 
 Each of `backend/`, `frontend/`, and `shared/` has its own README describing
-what goes in it. None of the actual .NET projects exist yet - `dotnet new` them
-into place per those READMEs when implementation starts.
-into place per those READMEs when implementation starts.
-
-## Team
-
-- Blue Johnas
-- Seng Lee
-- Dylan Morzfeld
+what goes in it.

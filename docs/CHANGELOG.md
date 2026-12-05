@@ -2,6 +2,55 @@
 
 Database and design decisions, newest first.
 
+## 2026-12-04 · CAR-97 attendee quantities
+
+- Who's coming groups live tickets into one row per customer, purchase-time ticket name and order status, with a `quantity` in the attendee response. Different statuses for the same customer and ticket type remain separate rows; canceled registrations and registrations on canceled orders stay excluded.
+- Grouping uses the stable customer ID, not the display name. The response adds no personal data beyond the attendee name already shown to officers.
+- The Manage events "X of Y going" count still counts live ticket registrations, using the same rule as the attendee list. The attendee page sums row quantities for its ticket total.
+- Tests cover grouped quantities, different ticket types and statuses, customers with matching names, cancellation, and equality between the quantity sum and the Manage events count. SQLite successfully translates the grouped query.
+## 2026-12-03 · CAR-118 Friendly not-found and error pages, matching empty states
+
+- Not found, "the club's system isn't reachable" and the crash page now use the same centered card as the empty cart and My orders: an icon, a heading, one line on what to try, and buttons to Shop merch or See events.
+- Decision: one shared `.empty-state` style in `site.css` instead of a copy per page. A missing event, a missing venue and an empty Who's coming list use it too, each with a button back to the right list.
+- The crash page shows no technical details. It only keeps the lookup code, worded as something to share with an officer.
+- The short "nothing here" boxes (`.events-empty`, `.products-empty`) got the same card look, with rgb colors instead of hex.
+
+## 2026-12-02 · Event banners
+
+- Events showed the same gray box with a calendar icon where a picture should be. Now every event card, event page, News card and the officer Manage events list shows a banner in the club colors.
+- Decision: SVG illustrations, not photos, since the club has no event photos yet. Six banners in `wwwroot/Images/Events/`: capture the flag, Linux workshop, hackathon, career night, a club meetup fallback, and club news.
+- Decision: no database change. Like the merch photos, `Services/EventImages.cs` matches whole words in the event name. Unlike merch, an event with no match still gets the club meetup banner, so no event shows the empty box. "Cyber" isn't a CTF word because it's in the club name. See `docs/frontend/README.md` (Event banners).
+- `ProductPhotos.SplitIntoWords` is `internal` now so both lookups split names the same way.
+- Still no picture: the Study Guide and Old Mug products. They need real photos.
+- Tests: `EventImagesTests` checks each sample event gets its banner, the fallback (including a "Cyber Cougars" name), first rule wins, case doesn't matter, and every banner file is really in `wwwroot`.
+
+## 2026-12-01 · CAR-122 Who removed or canceled something, and when
+
+- Asked for by Jason. Products, events and venues save who removed them and when (`RemovedByName`, `RemovedAtUtc`), and restoring clears it. Orders save who last changed the status and when (`StatusChangedByName`, `StatusChangedAtUtc`), whether an officer marked it paid or picked up or canceled it, or a member canceled a free RSVP.
+- It's the small version: the latest action only, not a full history. The name is saved as it was then, so it still reads right if the account changes later.
+- `AppDbContext` fills these in on save (`RecordWhoDidIt`), so every way something gets removed, restored or changed is covered without each repository having to remember. It gets the person from `IActorName`, which the API reads from the sign-in: `AppUserClaimsPrincipalFactory` adds the person's first and last name to it, and a sign-in from before this change falls back to the email.
+- Migration `AddRemovedByAndStatusChangedBy`: eight new optional columns, so existing rows stay as they are (they show no name).
+- Officer pages show it: "Removed by Officer Sample · Dec 1, 2026 3:12 PM" on removed products, events and venues, and "Marked paid by …", "Marked picked up by …" or "Canceled by …" on order cards.
+
+## 2026-11-30 · CAR-107 Checkout never orders a quantity the buyer didn't see
+
+- Found in the Sprint 6 walkthrough: when an officer lowered stock while a buyer was checking out with the max, the order could go through at the lower quantity without the buyer noticing.
+- Place order now sends back the quantities the checkout page showed (`Seen`). If the cart doesn't match them anymore (lowered in another tab, or when the cart was checked again), nothing is ordered and the page shows the cart again with "Your cart changed since you last looked". The check before ordering that lowers the cart and stops still runs too.
+- A line that was lowered is marked on the checkout page itself ("Changed from 12 to 5: that's all that's left."), not only in the note at the top (`CartLine.LoweredFrom`).
+- Tests: a lowered line is marked, and Place order with quantities the page didn't show is shown again instead of ordered.
+## 2026-11-30 · CAR-106 Too many in the Qty box lowers to the max
+
+- The Qty boxes on the product page, the event page and the Cart have no HTML `max` anymore. With one, typing more than what's left made the browser block the form with its own pop-up, so the cart's lowering message (CAR-92, CAR-103) never showed. Now the server lowers the quantity to what's left (or 100) and says why, for example "Only 12 left, so your cart has 12." `min` stays, and the server still checks every quantity.
+
+## 2026-11-29 · Merch photos
+
+- The store finally has real Cyber Cougars merch photos instead of the gray placeholder icon: hoodie, logo close up, stickers, notebook, tumbler and hat. They show on the product cards (Merch and Search), the product page and the officer product list.
+- The lineup photo (all the merch on one desk) is the banner across the top of `/Products`. It's the "real photo" the CAR-75 note said the first wireframe's banner was waiting on, and it's kept short so the products still show without much scrolling.
+- Decision: no database change. Products don't have an image field yet, so `Services/ProductPhotos.cs` matches whole words in the product name ("hoodie", "hat", "sticker" and so on) to a photo. A product an officer adds later, like "Test Cap", still gets a photo. No match keeps the placeholder. See `docs/frontend/README.md` (Merch photos) for the full word list.
+- The hoodie page shows the logo close up as a second photo. Products with one photo skip the empty thumbnail row; products with no photo keep the old placeholder boxes.
+- Photos were shrunk from about 5.6 MB total to about 670 KB (JPEG, 800-1600px wide) and live in `wwwroot/Images/Merch/`.
+- Sample data: added Club Notebook, Club Tumbler and Club Hat (all Swag) after Old Mug, so IDs 1-5 don't move. Their prices are sample numbers. Seeding only runs on an empty database, so run `task reset` to see them locally. The QA checklist (CAR-15) now lists 8 sample products.
+- Tests: `ProductPhotosTests` checks every sample product gets its photo, "Sweatshirt" gets the hoodie and not the shirt, case doesn't matter, "Chatbot" doesn't count as a hat, unmatched names get nothing, and every photo file is really in `wwwroot`.
 ## 2026-11-29 · Codacy cleanup for the cart and checkout (Dev to main)
 
 - The Dev to main merge (#231) showed Codacy issues in the CAR-92/CAR-93 cart code that came before the stricter rules. Cleaned up without changing what anyone sees:
