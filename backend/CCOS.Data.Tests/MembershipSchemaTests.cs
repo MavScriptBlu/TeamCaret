@@ -32,7 +32,7 @@ public class MembershipSchemaTests
     public async Task Model_builds_membership_tables_with_expected_rules()
     {
         await using var connection = await CreateConnectionAsync();
-        await using var db = new AppDbContext(BuildOptions(connection));
+        await using AppDbContext db = new AppDbContext(BuildOptions(connection));
         var model = db.GetService<IDesignTimeModel>().Model;
         var memberEntity = model.FindEntityType(typeof(Member))!;
         var officerEntity = model.FindEntityType(typeof(Officer))!;
@@ -85,7 +85,7 @@ public class MembershipSchemaTests
             .UseNpgsql("Host=localhost;Database=ccos")
             .Options;
 
-        using var db = new AppDbContext(options);
+        using AppDbContext db = new AppDbContext(options);
         var model = db.GetService<IDesignTimeModel>().Model;
 
         Assert.Equal("date", ColumnType<Member>(model, nameof(Member.MemberExpiration)));
@@ -112,7 +112,7 @@ public class MembershipSchemaTests
     [InlineData(false, -30, MemberStatus.Inactive)]
     public void StatusOn_works_out_status_from_IsActive_and_expiration(bool isActive, int daysUntilExpiration, MemberStatus expected)
     {
-        var member = new Member { IsActive = isActive, MemberExpiration = Today.AddDays(daysUntilExpiration) };
+        Member member = new Member { IsActive = isActive, MemberExpiration = Today.AddDays(daysUntilExpiration) };
 
         Assert.Equal(expected, member.StatusOn(Today));
     }
@@ -124,7 +124,7 @@ public class MembershipSchemaTests
     [Fact]
     public void ClubClock_uses_the_club_time_zone()
     {
-        var lateEveningCentral = new DateTime(2026, 11, 1, 3, 0, 0, DateTimeKind.Utc);
+        DateTime lateEveningCentral = new DateTime(2026, 11, 1, 3, 0, 0, DateTimeKind.Utc);
 
         Assert.Equal(new DateOnly(2026, 10, 31), ClubClock.ToClubDate(lateEveningCentral));
     }
@@ -141,7 +141,7 @@ public class MembershipSchemaTests
     public async Task IsCurrentMember_follows_the_CAR28_rules()
     {
         await using var connection = await CreateConnectionAsync();
-        await using var db = new AppDbContext(BuildOptions(connection));
+        await using AppDbContext db = new AppDbContext(BuildOptions(connection));
         await db.Database.EnsureCreatedAsync();
 
         var paidUp = await AddMemberAsync(db, isActive: true, expiration: Today.AddMonths(6));
@@ -150,7 +150,7 @@ public class MembershipSchemaTests
         var left = await AddMemberAsync(db, isActive: false, expiration: Today.AddMonths(6));
         var guest = await AddCustomerAsync(db, "Guest");
 
-        var repository = new MemberRepository(db);
+        MemberRepository repository = new MemberRepository(db);
 
         Assert.True(await repository.IsCurrentMemberAsync(paidUp.MemberId, Today));
         Assert.True(await repository.IsCurrentMemberAsync(lastDay.MemberId, Today));
@@ -167,7 +167,7 @@ public class MembershipSchemaTests
     public async Task IsCurrentOfficer_requires_a_title_and_a_current_membership()
     {
         await using var connection = await CreateConnectionAsync();
-        await using var db = new AppDbContext(BuildOptions(connection));
+        await using AppDbContext db = new AppDbContext(BuildOptions(connection));
         await db.Database.EnsureCreatedAsync();
 
         var currentOfficer = await AddMemberAsync(db, isActive: true, expiration: Today.AddMonths(6), title: "President");
@@ -175,7 +175,7 @@ public class MembershipSchemaTests
         var leftOfficer = await AddMemberAsync(db, isActive: false, expiration: Today.AddMonths(6), title: "Secretary");
         var plainMember = await AddMemberAsync(db, isActive: true, expiration: Today.AddMonths(6));
 
-        var repository = new MemberRepository(db);
+        MemberRepository repository = new MemberRepository(db);
 
         Assert.True(await repository.IsCurrentOfficerAsync(currentOfficer.MemberId, Today));
         Assert.False(await repository.IsCurrentOfficerAsync(expiredOfficer.MemberId, Today));
@@ -191,7 +191,7 @@ public class MembershipSchemaTests
     public async Task OfficerHistory_allows_only_one_open_title_per_member()
     {
         await using var connection = await CreateConnectionAsync();
-        await using var db = new AppDbContext(BuildOptions(connection));
+        await using AppDbContext db = new AppDbContext(BuildOptions(connection));
         await db.Database.EnsureCreatedAsync();
 
         var member = await AddMemberAsync(db, isActive: true, expiration: Today.AddMonths(6));
@@ -218,7 +218,7 @@ public class MembershipSchemaTests
     {
         var customer = await AddCustomerAsync(db, title ?? "Member");
 
-        var member = new Member
+        Member member = new Member
         {
             MemberId = customer.CustomerId,
             IsActive = isActive,
@@ -239,7 +239,7 @@ public class MembershipSchemaTests
     /// <summary>Adds and saves a customer, so it gets its CustomerId.</summary>
     private static async Task<Customer> AddCustomerAsync(AppDbContext db, string lastName)
     {
-        var customer = new Customer { FirstName = "Test", LastName = lastName };
+        Customer customer = new Customer { FirstName = "Test", LastName = lastName };
         db.Customers.Add(customer);
         await db.SaveChangesAsync();
         return customer;
@@ -256,7 +256,7 @@ public class MembershipSchemaTests
 
     private static async Task<SqliteConnection> CreateConnectionAsync()
     {
-        var connection = new SqliteConnection("Data Source=:memory:");
+        SqliteConnection connection = new SqliteConnection("Data Source=:memory:");
         await connection.OpenAsync();
         return connection;
     }

@@ -33,7 +33,7 @@ public class EventTicketSchemaTests
             .UseSqlite(connection)
             .Options;
 
-        await using var db = new AppDbContext(options);
+        await using AppDbContext db = new AppDbContext(options);
         var model = db.GetService<IDesignTimeModel>().Model;
         var eventEntity = model.FindEntityType(typeof(Event))!;
         var registrationEntity = model.FindEntityType(typeof(TicketRegistration))!;
@@ -90,7 +90,7 @@ public class EventTicketSchemaTests
             .UseNpgsql("Host=localhost;Database=ccos;Username=ccos;Password=not-used")
             .Options;
 
-        using var db = new AppDbContext(options);
+        using AppDbContext db = new AppDbContext(options);
         var model = db.GetService<IDesignTimeModel>().Model;
         var eventEntity = model.FindEntityType(typeof(Event))!;
         var registrationEntity = model.FindEntityType(typeof(TicketRegistration))!;
@@ -147,17 +147,17 @@ public class EventTicketSchemaTests
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlite(connection)
             .Options;
-        await using var db = new AppDbContext(options);
+        await using AppDbContext db = new AppDbContext(options);
         await db.Database.EnsureCreatedAsync();
 
-        var venue = new Venue { Name = "Test venue", Capacity = 10 };
+        Venue venue = new Venue { Name = "Test venue", Capacity = 10 };
         db.Venues.Add(venue);
         var @event = CreateEvent(venue, ticketCapacity: 2);
         db.Events.Add(@event);
         await db.SaveChangesAsync();
 
         // Act: reserving seats must happen inside a transaction, like a real order would.
-        var repository = new TicketBookingRepository(db);
+        TicketBookingRepository repository = new TicketBookingRepository(db);
         await using var transaction = await db.Database.BeginTransactionAsync();
         await repository.ReserveSeatsAsync(@event.EventId, 2);
         await Assert.ThrowsAsync<SoldOutException>(() => repository.ReserveSeatsAsync(@event.EventId, 1));
@@ -182,14 +182,14 @@ public class EventTicketSchemaTests
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlite(connection)
             .Options;
-        await using var db = new AppDbContext(options);
+        await using AppDbContext db = new AppDbContext(options);
 
         await db.Database.EnsureCreatedAsync();
 
-        var venue = new Venue { Name = "Test venue", Capacity = 10 };
+        Venue venue = new Venue { Name = "Test venue", Capacity = 10 };
         var @event = CreateEvent(venue, ticketCapacity: 3, ticketsSold: 2);
 
-        var ticketType = new TicketType
+        TicketType ticketType = new TicketType
         {
             Name = "General",
             Category = "Tickets",
@@ -200,7 +200,7 @@ public class EventTicketSchemaTests
         };
 
         // Every order belongs to a customer now (CAR-91).
-        var order = new Order { Customer = new Customer { FirstName = "Test", LastName = "Buyer" }, OrderDate = DateTime.UtcNow, TotalAmount = 20 };
+        Order order = new Order { Customer = new Customer { FirstName = "Test", LastName = "Buyer" }, OrderDate = DateTime.UtcNow, TotalAmount = 20 };
 
         // Save in steps because each row needs the id of the one before it.
         db.Venues.Add(venue);
@@ -209,7 +209,7 @@ public class EventTicketSchemaTests
         db.Orders.Add(order);
         await db.SaveChangesAsync();
 
-        var orderLine = new OrderLine
+        OrderLine orderLine = new OrderLine
         {
             Order = order,
             ProductId = ticketType.ProductId,
@@ -243,8 +243,8 @@ public class EventTicketSchemaTests
         await db.SaveChangesAsync();
 
         // Act: cancel the order, then try again to prove a second cancel is harmless.
-        var repository = new TicketBookingRepository(db);
-        var canceledAtUtc = new DateTime(2026, 10, 3, 0, 0, 0, DateTimeKind.Utc);
+        TicketBookingRepository repository = new TicketBookingRepository(db);
+        DateTime canceledAtUtc = new DateTime(2026, 10, 3, 0, 0, 0, DateTimeKind.Utc);
         var canceledCount = await repository.CancelOrderRegistrationsAsync(order.OrderId, canceledAtUtc);
         var canceledAgain = await repository.CancelOrderRegistrationsAsync(order.OrderId, canceledAtUtc);
 
@@ -288,7 +288,7 @@ public class EventTicketSchemaTests
     /// </summary>
     private static async Task<SqliteConnection> CreateConnectionAsync()
     {
-        var connection = new SqliteConnection("Data Source=:memory:");
+        SqliteConnection connection = new SqliteConnection("Data Source=:memory:");
         await connection.OpenAsync();
         return connection;
     }

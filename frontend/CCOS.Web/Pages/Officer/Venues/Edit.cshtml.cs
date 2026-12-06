@@ -101,7 +101,7 @@ public class EditModel(VenuesApiClient venuesApi, ILogger<EditModel> logger) : V
         }
 
         // The Required rules guarantee these have values, so ! and .Value are safe.
-        var request = new UpdateVenueRequest(
+        UpdateVenueRequest request = new UpdateVenueRequest(
             Name!,
             AddressLine1!,
             AddressLine2,

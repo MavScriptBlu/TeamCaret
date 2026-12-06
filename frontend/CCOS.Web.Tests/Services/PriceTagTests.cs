@@ -9,7 +9,7 @@ public class PriceTagTests
     [Fact]
     public void ForProduct_LowerMemberPrice_ShowsBothPrices()
     {
-        var tag = PriceTag.ForProduct(35m, 28m);
+        PriceTag tag = PriceTag.ForProduct(35m, 28m);
 
         Assert.Equal("$35.00", tag.Regular);
         Assert.Equal("$28.00", tag.Member);
@@ -19,7 +19,7 @@ public class PriceTagTests
     public void ForProduct_NoMemberPrice_ShowsOnlyRegularPrice()
     {
         // Not a current member, so the API left the member price out (CAR-69).
-        var tag = PriceTag.ForProduct(35m, null);
+        PriceTag tag = PriceTag.ForProduct(35m, null);
 
         Assert.Equal("$35.00", tag.Regular);
         Assert.Null(tag.Member);
@@ -29,7 +29,7 @@ public class PriceTagTests
     public void ForProduct_MemberPriceSameAsRegular_ShowsOnlyRegularPrice()
     {
         // No discount, so there's nothing to cross out.
-        var tag = PriceTag.ForProduct(20m, 20m);
+        PriceTag tag = PriceTag.ForProduct(20m, 20m);
 
         Assert.Equal("$20.00", tag.Regular);
         Assert.Null(tag.Member);
@@ -38,7 +38,7 @@ public class PriceTagTests
     [Fact]
     public void ForProduct_FreeForMembers_ShowsFree()
     {
-        var tag = PriceTag.ForProduct(5m, 0m);
+        PriceTag tag = PriceTag.ForProduct(5m, 0m);
 
         Assert.Equal("$5.00", tag.Regular);
         Assert.Equal("Free", tag.Member);

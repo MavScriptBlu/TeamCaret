@@ -48,7 +48,7 @@ public class VenueRemoveWarningTests
     [Fact]
     public void For_MoreThanThreeEvents_SaysHowManyMore()
     {
-        var events = new List<VenueEventSummaryDto>
+        List<VenueEventSummaryDto> events = new List<VenueEventSummaryDto>
         {
             Event(1, "A", 17),
             Event(2, "B", 18),

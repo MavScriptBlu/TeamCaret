@@ -26,10 +26,10 @@ public class ProductRepositoryTests
     {
         await using var connection = await CreateConnectionAsync();
         var options = BuildOptions(connection);
-        await using var db = new AppDbContext(options);
+        await using AppDbContext db = new AppDbContext(options);
         await db.Database.EnsureCreatedAsync();
 
-        var repository = new ProductRepository(db);
+        ProductRepository repository = new ProductRepository(db);
 
         // Act: create a product.
         var product = await repository.CreateAsync(
@@ -68,10 +68,10 @@ public class ProductRepositoryTests
     {
         await using var connection = await CreateConnectionAsync();
         var options = BuildOptions(connection);
-        await using var db = new AppDbContext(options);
+        await using AppDbContext db = new AppDbContext(options);
         await db.Database.EnsureCreatedAsync();
 
-        var repository = new ProductRepository(db);
+        ProductRepository repository = new ProductRepository(db);
         var product = await repository.CreateAsync("Swag", "Old Name", null, 10m, 8m, 5);
 
         // Act: update everything.
@@ -107,10 +107,10 @@ public class ProductRepositoryTests
     {
         await using var connection = await CreateConnectionAsync();
         var options = BuildOptions(connection);
-        await using var db = new AppDbContext(options);
+        await using AppDbContext db = new AppDbContext(options);
         await db.Database.EnsureCreatedAsync();
 
-        var repository = new ProductRepository(db);
+        ProductRepository repository = new ProductRepository(db);
 
         // Act: try to update a product that doesn't exist.
         var result = await repository.UpdateAsync(
@@ -139,10 +139,10 @@ public class ProductRepositoryTests
     {
         await using var connection = await CreateConnectionAsync();
         var options = BuildOptions(connection);
-        await using var db = new AppDbContext(options);
+        await using AppDbContext db = new AppDbContext(options);
         await db.Database.EnsureCreatedAsync();
 
-        var repository = new ProductRepository(db);
+        ProductRepository repository = new ProductRepository(db);
         var product = await repository.CreateAsync("Swag", "Doomed Hoodie", null, 50m, 45m, 10);
 
         // Act: soft delete.
@@ -167,10 +167,10 @@ public class ProductRepositoryTests
     {
         await using var connection = await CreateConnectionAsync();
         var options = BuildOptions(connection);
-        await using var db = new AppDbContext(options);
+        await using AppDbContext db = new AppDbContext(options);
         await db.Database.EnsureCreatedAsync();
 
-        var repository = new ProductRepository(db);
+        ProductRepository repository = new ProductRepository(db);
         var product = await repository.CreateAsync("Swag", "Discontinued Mug", null, 15m, 12m, 3);
 
         // Act: soft delete.
@@ -194,10 +194,10 @@ public class ProductRepositoryTests
     {
         await using var connection = await CreateConnectionAsync();
         var options = BuildOptions(connection);
-        await using var db = new AppDbContext(options);
+        await using AppDbContext db = new AppDbContext(options);
         await db.Database.EnsureCreatedAsync();
 
-        var repository = new ProductRepository(db);
+        ProductRepository repository = new ProductRepository(db);
 
         // Act: try to delete a product that doesn't exist.
         var success = await repository.SoftDeleteAsync(9999);
@@ -214,10 +214,10 @@ public class ProductRepositoryTests
     {
         await using var connection = await CreateConnectionAsync();
         var options = BuildOptions(connection);
-        await using var db = new AppDbContext(options);
+        await using AppDbContext db = new AppDbContext(options);
         await db.Database.EnsureCreatedAsync();
 
-        var repository = new ProductRepository(db);
+        ProductRepository repository = new ProductRepository(db);
         var product = await repository.CreateAsync("Swag", "Double Delete Test", null, 10m, 10m, 1);
 
         // Act: delete twice.
@@ -241,10 +241,10 @@ public class ProductRepositoryTests
     {
         await using var connection = await CreateConnectionAsync();
         var options = BuildOptions(connection);
-        await using var db = new AppDbContext(options);
+        await using AppDbContext db = new AppDbContext(options);
         await db.Database.EnsureCreatedAsync();
 
-        var repository = new ProductRepository(db);
+        ProductRepository repository = new ProductRepository(db);
 
         // Act: try to find a product that doesn't exist.
         var result = await repository.FindActiveMerchandiseAsync(9999);
@@ -261,10 +261,10 @@ public class ProductRepositoryTests
     {
         await using var connection = await CreateConnectionAsync();
         var options = BuildOptions(connection);
-        await using var db = new AppDbContext(options);
+        await using AppDbContext db = new AppDbContext(options);
         await db.Database.EnsureCreatedAsync();
 
-        var repository = new ProductRepository(db);
+        ProductRepository repository = new ProductRepository(db);
         var product = await repository.CreateAsync("Swag", "Invisible Product", null, 10m, 10m, 1);
         await repository.SoftDeleteAsync(product.ProductId);
 
@@ -287,10 +287,10 @@ public class ProductRepositoryTests
     {
         await using var connection = await CreateConnectionAsync();
         var options = BuildOptions(connection);
-        await using var db = new AppDbContext(options);
+        await using AppDbContext db = new AppDbContext(options);
         await db.Database.EnsureCreatedAsync();
 
-        var repository = new ProductRepository(db);
+        ProductRepository repository = new ProductRepository(db);
         var product = await repository.CreateAsync("Swag", "Zombie Product", null, 20m, 18m, 5);
         await repository.SoftDeleteAsync(product.ProductId);
 
@@ -316,15 +316,15 @@ public class ProductRepositoryTests
     {
         await using var connection = await CreateConnectionAsync();
         var options = BuildOptions(connection);
-        await using var db = new AppDbContext(options);
+        await using AppDbContext db = new AppDbContext(options);
         await db.Database.EnsureCreatedAsync();
 
-        var activeProduct1 = new Product { Name = "Z Shirt", Category = "Apparel", IsActive = true, Price = 10, MemberPrice = 10 };
-        var activeProduct2 = new Product { Name = "A Shirt", Category = "Apparel", IsActive = true, Price = 10, MemberPrice = 10 };
-        var activeProduct3 = new Product { Name = "Mug", Category = "Swag", IsActive = true, Price = 10, MemberPrice = 10 };
-        var inactiveProduct = new Product { Name = "Old Shirt", Category = "Apparel", IsActive = false, Price = 10, MemberPrice = 10 };
-        var venue = new Venue { Name = "Test venue", Capacity = 10 };
-        var @event = new Event
+        Product activeProduct1 = new Product { Name = "Z Shirt", Category = "Apparel", IsActive = true, Price = 10, MemberPrice = 10 };
+        Product activeProduct2 = new Product { Name = "A Shirt", Category = "Apparel", IsActive = true, Price = 10, MemberPrice = 10 };
+        Product activeProduct3 = new Product { Name = "Mug", Category = "Swag", IsActive = true, Price = 10, MemberPrice = 10 };
+        Product inactiveProduct = new Product { Name = "Old Shirt", Category = "Apparel", IsActive = false, Price = 10, MemberPrice = 10 };
+        Venue venue = new Venue { Name = "Test venue", Capacity = 10 };
+        Event @event = new Event
         {
             Venue = venue,
             Name = "Test event",
@@ -332,12 +332,12 @@ public class ProductRepositoryTests
             EndsAtUtc = DateTime.UtcNow.AddDays(1).AddHours(1),
             TicketCapacity = 10
         };
-        var ticketType = new TicketType { Name = "General", Category = "Tickets", IsActive = true, Price = 10, MemberPrice = 10, Event = @event };
+        TicketType ticketType = new TicketType { Name = "General", Category = "Tickets", IsActive = true, Price = 10, MemberPrice = 10, Event = @event };
 
         db.Products.AddRange(activeProduct1, activeProduct2, activeProduct3, inactiveProduct, ticketType);
         await db.SaveChangesAsync();
 
-        var repository = new ProductRepository(db);
+        ProductRepository repository = new ProductRepository(db);
         var result = await repository.ListActiveMerchandiseAsync();
 
         Assert.Equal(3, result.Count);
@@ -351,15 +351,15 @@ public class ProductRepositoryTests
     {
         await using var connection = await CreateConnectionAsync();
         var options = BuildOptions(connection);
-        await using var db = new AppDbContext(options);
+        await using AppDbContext db = new AppDbContext(options);
         await db.Database.EnsureCreatedAsync();
 
-        var activeProduct1 = new Product { Name = "Z Shirt", Category = "Apparel", IsActive = true, Price = 10, MemberPrice = 10 };
-        var activeProduct2 = new Product { Name = "A Shirt", Category = "Apparel", IsActive = true, Price = 10, MemberPrice = 10 };
-        var activeProduct3 = new Product { Name = "Mug", Category = "Swag", IsActive = true, Price = 10, MemberPrice = 10 };
-        var inactiveProduct = new Product { Name = "Old Shirt", Category = "Apparel", IsActive = false, Price = 10, MemberPrice = 10 };
-        var venue = new Venue { Name = "Test venue", Capacity = 10 };
-        var @event = new Event
+        Product activeProduct1 = new Product { Name = "Z Shirt", Category = "Apparel", IsActive = true, Price = 10, MemberPrice = 10 };
+        Product activeProduct2 = new Product { Name = "A Shirt", Category = "Apparel", IsActive = true, Price = 10, MemberPrice = 10 };
+        Product activeProduct3 = new Product { Name = "Mug", Category = "Swag", IsActive = true, Price = 10, MemberPrice = 10 };
+        Product inactiveProduct = new Product { Name = "Old Shirt", Category = "Apparel", IsActive = false, Price = 10, MemberPrice = 10 };
+        Venue venue = new Venue { Name = "Test venue", Capacity = 10 };
+        Event @event = new Event
         {
             Venue = venue,
             Name = "Test event",
@@ -367,12 +367,12 @@ public class ProductRepositoryTests
             EndsAtUtc = DateTime.UtcNow.AddDays(1).AddHours(1),
             TicketCapacity = 10
         };
-        var ticketType = new TicketType { Name = "General", Category = "Tickets", IsActive = true, Price = 10, MemberPrice = 10, Event = @event };
+        TicketType ticketType = new TicketType { Name = "General", Category = "Tickets", IsActive = true, Price = 10, MemberPrice = 10, Event = @event };
 
         db.Products.AddRange(activeProduct1, activeProduct2, activeProduct3, inactiveProduct, ticketType);
         await db.SaveChangesAsync();
 
-        var repository = new ProductRepository(db);
+        ProductRepository repository = new ProductRepository(db);
         var result = await repository.ListAllMerchandiseAsync();
 
         Assert.Equal(4, result.Count);
@@ -387,14 +387,14 @@ public class ProductRepositoryTests
     {
         await using var connection = await CreateConnectionAsync();
         var options = BuildOptions(connection);
-        await using var db = new AppDbContext(options);
+        await using AppDbContext db = new AppDbContext(options);
         await db.Database.EnsureCreatedAsync();
 
-        var activeProduct = new Product { Name = "Shirt", Category = "Apparel", IsActive = true, Price = 10, MemberPrice = 10 };
+        Product activeProduct = new Product { Name = "Shirt", Category = "Apparel", IsActive = true, Price = 10, MemberPrice = 10 };
         db.Products.Add(activeProduct);
         await db.SaveChangesAsync();
 
-        var repository = new ProductRepository(db);
+        ProductRepository repository = new ProductRepository(db);
         var result = await repository.FindActiveMerchandiseAsync(activeProduct.ProductId);
 
         Assert.NotNull(result);
@@ -406,14 +406,14 @@ public class ProductRepositoryTests
     {
         await using var connection = await CreateConnectionAsync();
         var options = BuildOptions(connection);
-        await using var db = new AppDbContext(options);
+        await using AppDbContext db = new AppDbContext(options);
         await db.Database.EnsureCreatedAsync();
 
-        var inactiveProduct = new Product { Name = "Shirt", Category = "Apparel", IsActive = false, Price = 10, MemberPrice = 10 };
+        Product inactiveProduct = new Product { Name = "Shirt", Category = "Apparel", IsActive = false, Price = 10, MemberPrice = 10 };
         db.Products.Add(inactiveProduct);
         await db.SaveChangesAsync();
 
-        var repository = new ProductRepository(db);
+        ProductRepository repository = new ProductRepository(db);
         var result = await repository.FindActiveMerchandiseAsync(inactiveProduct.ProductId);
 
         Assert.Null(result);
@@ -424,11 +424,11 @@ public class ProductRepositoryTests
     {
         await using var connection = await CreateConnectionAsync();
         var options = BuildOptions(connection);
-        await using var db = new AppDbContext(options);
+        await using AppDbContext db = new AppDbContext(options);
         await db.Database.EnsureCreatedAsync();
 
-        var venue = new Venue { Name = "Test venue", Capacity = 10 };
-        var @event = new Event
+        Venue venue = new Venue { Name = "Test venue", Capacity = 10 };
+        Event @event = new Event
         {
             Venue = venue,
             Name = "Test event",
@@ -436,11 +436,11 @@ public class ProductRepositoryTests
             EndsAtUtc = DateTime.UtcNow.AddDays(1).AddHours(1),
             TicketCapacity = 10
         };
-        var ticketType = new TicketType { Name = "General", Category = "Tickets", IsActive = true, Price = 10, MemberPrice = 10, Event = @event };
+        TicketType ticketType = new TicketType { Name = "General", Category = "Tickets", IsActive = true, Price = 10, MemberPrice = 10, Event = @event };
         db.Products.Add(ticketType);
         await db.SaveChangesAsync();
 
-        var repository = new ProductRepository(db);
+        ProductRepository repository = new ProductRepository(db);
         var result = await repository.FindActiveMerchandiseAsync(ticketType.ProductId);
 
         Assert.Null(result);
@@ -451,10 +451,10 @@ public class ProductRepositoryTests
     {
         await using var connection = await CreateConnectionAsync();
         var options = BuildOptions(connection);
-        await using var db = new AppDbContext(options);
+        await using AppDbContext db = new AppDbContext(options);
         await db.Database.EnsureCreatedAsync();
 
-        var repository = new ProductRepository(db);
+        ProductRepository repository = new ProductRepository(db);
         var result = await repository.FindActiveMerchandiseAsync(999);
 
         Assert.Null(result);
@@ -469,7 +469,7 @@ public class ProductRepositoryTests
     /// </summary>
     private static async Task<SqliteConnection> CreateConnectionAsync()
     {
-        var connection = new SqliteConnection("Data Source=:memory:");
+        SqliteConnection connection = new SqliteConnection("Data Source=:memory:");
         await connection.OpenAsync();
         return connection;
     }

@@ -184,25 +184,25 @@ public static class DevelopmentData
     {
         // Mock venues with full addresses, so Edit and Restore work on them. The last one starts
         // out removed, so "Restore venue" can be tried right away.
-        var commons = new Venue
+        Venue commons = new Venue
         {
             Name = "Cougar Commons",
             Capacity = 120,
             Address = new VenueAddress { AddressLine1 = "1001 Centerpoint Dr", AddressLine2 = "Room 101", City = "Stevens Point", State = "WI", ZipCode = "54481" },
         };
-        var lab = new Venue
+        Venue lab = new Venue
         {
             Name = "Cyber Lab",
             Capacity = 40,
             Address = new VenueAddress { AddressLine1 = "1001 Centerpoint Dr", AddressLine2 = "Room 214", City = "Stevens Point", State = "WI", ZipCode = "54481" },
         };
-        var library = new Venue
+        Venue library = new Venue
         {
             Name = "Riverside Library Meeting Room",
             Capacity = 60,
             Address = new VenueAddress { AddressLine1 = "500 River Rd", City = "Wausau", State = "WI", ZipCode = "54403-1234" },
         };
-        var oldGym = new Venue
+        Venue oldGym = new Venue
         {
             Name = "Old Gym",
             Capacity = 200,
@@ -214,7 +214,7 @@ public static class DevelopmentData
         await db.SaveChangesAsync(cancellationToken);
 
         // Upcoming events start a week from now at 5 PM club time (23:00 UTC) and last 2 hours.
-        var firstStartUtc = DateTime.SpecifyKind(DateTime.UtcNow.Date.AddDays(7).AddHours(23), DateTimeKind.Utc);
+        DateTime firstStartUtc = DateTime.SpecifyKind(DateTime.UtcNow.Date.AddDays(7).AddHours(23), DateTimeKind.Utc);
 
         var ctfNight = NewEvent(commons, "Capture the Flag Night",
             "Team up and solve security puzzles for prizes. Beginners welcome, bring a laptop.",
@@ -306,9 +306,9 @@ public static class DevelopmentData
     {
         var today = new ClubClock().Today;
 
-        var officerCustomer = new Customer { FirstName = "Officer", LastName = "Sample" };
-        var memberCustomer = new Customer { FirstName = "Member", LastName = "Sample" };
-        var guestCustomer = new Customer { FirstName = "Guest", LastName = "Sample" };
+        Customer officerCustomer = new Customer { FirstName = "Officer", LastName = "Sample" };
+        Customer memberCustomer = new Customer { FirstName = "Member", LastName = "Sample" };
+        Customer guestCustomer = new Customer { FirstName = "Guest", LastName = "Sample" };
 
         db.Customers.AddRange(officerCustomer, memberCustomer, guestCustomer);
 
@@ -368,7 +368,7 @@ public static class DevelopmentData
         }
 
         // Every login needs a customer, so save the advisor's first to get its CustomerId.
-        var advisorCustomer = new Customer { FirstName = "Advisor", LastName = "Sample" };
+        Customer advisorCustomer = new Customer { FirstName = "Advisor", LastName = "Sample" };
         db.Customers.Add(advisorCustomer);
         await db.SaveChangesAsync();
 
@@ -384,7 +384,7 @@ public static class DevelopmentData
     /// </summary>
     private static AppUser CreateSampleLogin(string email, Customer customer, string sampleAccountSecret)
     {
-        var user = new AppUser
+        AppUser user = new AppUser
         {
             UserName = email,
             NormalizedUserName = email.ToUpperInvariant(),

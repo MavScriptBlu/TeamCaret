@@ -366,7 +366,7 @@ public class DetailsModel(EventsApiClient eventsApi, ILogger<DetailsModel> logge
     /// <param name="eventInfo">The event.</param>
     public static bool IsFreeEvent(EventInfo eventInfo)
     {
-        var onSale = eventInfo.TicketTypes.Where(ticketType => ticketType.IsActive).ToList();
+        List<TicketTypeInfo> onSale = eventInfo.TicketTypes.Where(ticketType => ticketType.IsActive).ToList();
         return onSale.Count > 0 && onSale.All(ticketType => Cart.PriceYouPay(ticketType.Price, ticketType.MemberPrice) == 0m);
     }
 

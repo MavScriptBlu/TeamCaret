@@ -75,7 +75,7 @@ public class MyOrdersModel(MyOrdersApiClient ordersApi, EventsApiClient eventsAp
     // and not canceled on their own (a free RSVP canceled from an order that also has merch).
     private async Task<IReadOnlyList<UpcomingEvent>> LoadUpcomingAsync(IReadOnlyList<OrderDto> orders, CancellationToken cancellationToken)
     {
-        var ticketsByEvent = orders
+        Dictionary<int, int> ticketsByEvent = orders
             .Where(order => order.Status != CanceledStatus)
             .SelectMany(order => order.Lines)
             .Where(line => line.EventId is not null)
@@ -84,7 +84,7 @@ public class MyOrdersModel(MyOrdersApiClient ordersApi, EventsApiClient eventsAp
             .Where(item => item.Tickets > 0)
             .ToDictionary(item => item.EventId, item => item.Tickets);
 
-        var upcoming = new List<UpcomingEvent>();
+        List<UpcomingEvent> upcoming = new List<UpcomingEvent>();
         foreach (var (eventId, tickets) in ticketsByEvent)
         {
             var dto = await eventsApi.GetAsync(eventId, cancellationToken);

@@ -43,7 +43,7 @@ public class CreateModel(EventsApiClient eventsApi, VenuesApiClient venuesApi, I
         }
 
         // The Required rules guarantee these have values, so ! and .Value are safe.
-        var request = new CreateEventRequest(
+        CreateEventRequest request = new CreateEventRequest(
             Name!,
             Description,
             times.Value.StartsAtUtc,

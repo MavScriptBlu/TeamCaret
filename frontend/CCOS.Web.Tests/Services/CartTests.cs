@@ -10,7 +10,7 @@ public class CartTests
     [Fact]
     public void Add_puts_a_new_line_in_the_cart()
     {
-        var cart = new Cart();
+        Cart cart = new Cart();
 
         var result = cart.Add(CartItemKind.Product, 3, null, 2, available: 10);
 
@@ -23,7 +23,7 @@ public class CartTests
     [Fact]
     public void Adding_the_same_item_again_raises_its_quantity()
     {
-        var cart = new Cart();
+        Cart cart = new Cart();
         cart.Add(CartItemKind.Product, 3, null, 2, available: 10);
 
         cart.Add(CartItemKind.Product, 3, null, 3, available: 10);
@@ -34,7 +34,7 @@ public class CartTests
     [Fact]
     public void Add_never_goes_over_the_stock()
     {
-        var cart = new Cart();
+        Cart cart = new Cart();
         cart.Add(CartItemKind.Product, 3, null, 2, available: 4);
 
         var result = cart.Add(CartItemKind.Product, 3, null, 5, available: 4);
@@ -46,7 +46,7 @@ public class CartTests
     [Fact]
     public void Add_adds_nothing_when_out_of_stock()
     {
-        var cart = new Cart();
+        Cart cart = new Cart();
 
         var result = cart.Add(CartItemKind.Product, 3, null, 1, available: 0);
 
@@ -57,7 +57,7 @@ public class CartTests
     [Fact]
     public void Add_adds_nothing_when_the_cart_already_holds_all_the_stock()
     {
-        var cart = new Cart();
+        Cart cart = new Cart();
         cart.Add(CartItemKind.Product, 3, null, 4, available: 4);
 
         var result = cart.Add(CartItemKind.Product, 3, null, 1, available: 4);
@@ -69,7 +69,7 @@ public class CartTests
     [Fact]
     public void Merch_and_tickets_with_the_same_id_are_separate_lines()
     {
-        var cart = new Cart();
+        Cart cart = new Cart();
         cart.Add(CartItemKind.Product, 7, null, 1, available: 5);
         cart.Add(CartItemKind.Ticket, 7, 2, 2, available: 5);
 
@@ -80,7 +80,7 @@ public class CartTests
     [Fact]
     public void SetQuantity_changes_the_quantity_and_lowers_it_to_the_stock()
     {
-        var cart = new Cart([new CartItem(CartItemKind.Product, 3, null, 2)]);
+        Cart cart = new Cart([new CartItem(CartItemKind.Product, 3, null, 2)]);
 
         cart.SetQuantity("p3", 9, available: 6);
 
@@ -90,7 +90,7 @@ public class CartTests
     [Fact]
     public void SetQuantity_of_zero_removes_the_line()
     {
-        var cart = new Cart([new CartItem(CartItemKind.Product, 3, null, 2)]);
+        Cart cart = new Cart([new CartItem(CartItemKind.Product, 3, null, 2)]);
 
         Assert.True(cart.SetQuantity("p3", 0, available: 6));
 
@@ -100,7 +100,7 @@ public class CartTests
     [Fact]
     public void Remove_takes_the_line_out()
     {
-        var cart = new Cart([new CartItem(CartItemKind.Product, 3, null, 2), new CartItem(CartItemKind.Ticket, 12, 5, 1)]);
+        Cart cart = new Cart([new CartItem(CartItemKind.Product, 3, null, 2), new CartItem(CartItemKind.Ticket, 12, 5, 1)]);
 
         Assert.True(cart.Remove("p3"));
         Assert.False(cart.Remove("p3"));
@@ -112,7 +112,7 @@ public class CartTests
     public void MaxTickets_counts_the_events_other_ticket_types()
     {
         // 10 seats: 3 General tickets already in the cart leave room for 7 Student tickets.
-        var cart = new Cart([new CartItem(CartItemKind.Ticket, 12, 5, 3), new CartItem(CartItemKind.Ticket, 13, 5, 2)]);
+        Cart cart = new Cart([new CartItem(CartItemKind.Ticket, 12, 5, 3), new CartItem(CartItemKind.Ticket, 13, 5, 2)]);
 
         Assert.Equal(7, cart.MaxTickets(eventId: 5, ticketTypeId: 13, seatsLeft: 10));
         Assert.Equal(5, cart.TicketsFor(5));
@@ -142,7 +142,7 @@ public class CartTests
     public void The_cart_is_saved_in_and_read_back_from_the_session()
     {
         var http = NewContextWithSession();
-        var cart = new Cart();
+        Cart cart = new Cart();
         cart.Add(CartItemKind.Product, 3, null, 2, available: 10);
         cart.Add(CartItemKind.Ticket, 12, 5, 1, available: 10);
 
@@ -165,7 +165,7 @@ public class CartTests
 
     private static DefaultHttpContext NewContextWithSession()
     {
-        var http = new DefaultHttpContext();
+        DefaultHttpContext http = new DefaultHttpContext();
         http.Features.Set<ISessionFeature>(new Feature { Session = new TestSession() });
         return http;
     }

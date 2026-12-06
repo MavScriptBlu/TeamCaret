@@ -66,7 +66,7 @@ public class ApiUnavailableTests(ApiDownSite site) : IClassFixture<ApiDownSite>
     [Fact]
     public void VisitorClosingThePage_IsNotAnApiProblem()
     {
-        using var aborted = new CancellationTokenSource();
+        using CancellationTokenSource aborted = new CancellationTokenSource();
         aborted.Cancel();
 
         Assert.False(ApiUnavailablePageFilter.IsApiUnavailable(new TaskCanceledException(), aborted.Token));
@@ -95,14 +95,14 @@ public class ApiUnavailableTests(ApiDownSite site) : IClassFixture<ApiDownSite>
     /// <summary>Runs the filter once, as if the page handler had thrown the given exception.</summary>
     private static async Task<PageHandlerExecutedContext> RunFilterAsync(Exception problem)
     {
-        var pageContext = new PageContext(new ActionContext(
+        PageContext pageContext = new PageContext(new ActionContext(
             new DefaultHttpContext(),
             new RouteData(),
             new CompiledPageActionDescriptor()));
         var handlerInstance = new object();
 
-        var executing = new PageHandlerExecutingContext(pageContext, [], null, new Dictionary<string, object?>(), handlerInstance);
-        var executed = new PageHandlerExecutedContext(pageContext, [], null, handlerInstance) { Exception = problem };
+        PageHandlerExecutingContext executing = new PageHandlerExecutingContext(pageContext, [], null, new Dictionary<string, object?>(), handlerInstance);
+        PageHandlerExecutedContext executed = new PageHandlerExecutedContext(pageContext, [], null, handlerInstance) { Exception = problem };
 
         await new ApiUnavailablePageFilter(NullLogger<ApiUnavailablePageFilter>.Instance)
             .OnPageHandlerExecutionAsync(executing, () => Task.FromResult(executed));

@@ -121,7 +121,7 @@ public class EditModel(EventsApiClient eventsApi, VenuesApiClient venuesApi, ILo
         }
 
         // The Required rules guarantee these have values, so ! and .Value are safe.
-        var request = new UpdateEventRequest(
+        UpdateEventRequest request = new UpdateEventRequest(
             Name!,
             Description,
             times.Value.StartsAtUtc,

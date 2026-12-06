@@ -94,7 +94,7 @@ public class EditModel(ProductsApiClient productsApi, ILogger<EditModel> logger)
         }
 
         // The Required rules on ProductInput guarantee these numbers have values, so ! and .Value are safe.
-        var request = new UpdateProductRequest(
+        UpdateProductRequest request = new UpdateProductRequest(
             Input.Category,
             Input.Name,
             Input.Description,

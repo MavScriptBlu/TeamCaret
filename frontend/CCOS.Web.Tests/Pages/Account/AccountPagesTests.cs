@@ -31,7 +31,7 @@ public class AccountPagesTests
 
     private AccountApiClient CreateClient()
     {
-        var http = _api.ToHttpClient();
+        HttpClient http = _api.ToHttpClient();
         http.BaseAddress = new Uri("http://localhost/");
         return new AccountApiClient(http);
     }
@@ -167,7 +167,7 @@ public class AccountPagesTests
     [Fact]
     public async Task Logout_Post_SignsOutAndGoesToMerch()
     {
-        var model = new LogoutModel { PageContext = CreatePageContext() };
+        LogoutModel model = new LogoutModel { PageContext = CreatePageContext() };
 
         var result = await model.OnPostAsync();
 
@@ -206,9 +206,9 @@ public class AccountPagesTests
     [Fact]
     public async Task BearerHandler_SignedIn_AddsTheTokenToApiCalls()
     {
-        var properties = new AuthenticationProperties();
+        AuthenticationProperties properties = new AuthenticationProperties();
         properties.StoreTokens([new AuthenticationToken { Name = AccountSession.AccessTokenName, Value = "access-123" }]);
-        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Morgan")], CookieAuthenticationDefaults.AuthenticationScheme));
+        ClaimsPrincipal user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Morgan")], CookieAuthenticationDefaults.AuthenticationScheme));
         _auth.Setup(a => a.AuthenticateAsync(It.IsAny<HttpContext>(), It.IsAny<string?>()))
             .ReturnsAsync(AuthenticateResult.Success(new AuthenticationTicket(user, properties, CookieAuthenticationDefaults.AuthenticationScheme)));
 
@@ -216,11 +216,11 @@ public class AccountPagesTests
         httpContext.User = user;
 
         AuthenticationHeaderValue? sent = null;
-        var inner = new MockHttpMessageHandler();
+        MockHttpMessageHandler inner = new MockHttpMessageHandler();
         inner.When("*").With(r => { sent = r.Headers.Authorization; return true; }).Respond(HttpStatusCode.OK);
 
-        var handler = new ApiBearerTokenHandler(new HttpContextAccessor { HttpContext = httpContext }) { InnerHandler = inner };
-        using var client = new HttpClient(handler);
+        ApiBearerTokenHandler handler = new ApiBearerTokenHandler(new HttpContextAccessor { HttpContext = httpContext }) { InnerHandler = inner };
+        using HttpClient client = new HttpClient(handler);
         await client.GetAsync("http://localhost/api/products");
 
         Assert.Equal("Bearer", sent!.Scheme);
@@ -234,7 +234,7 @@ public class AccountPagesTests
     [InlineData(false, false, true, false, true)]   // advisor (no membership)
     public void CreatePrincipal_SetsMemberAndOfficerFlags(bool isMember, bool isOfficer, bool isAdvisor, bool expectMember, bool expectOfficer)
     {
-        var account = new CurrentAccountDto(7, "Morgan", "Lee", Email, isMember ? MemberStatus.Active : null, isMember, isOfficer, isOfficer ? "President" : null, isAdvisor);
+        CurrentAccountDto account = new CurrentAccountDto(7, "Morgan", "Lee", Email, isMember ? MemberStatus.Active : null, isMember, isOfficer, isOfficer ? "President" : null, isAdvisor);
 
         var user = AccountSession.CreatePrincipal(account);
 
@@ -246,7 +246,7 @@ public class AccountPagesTests
     public void IsOfficer_NotSignedIn_IsFalse()
     {
         // A flag on an identity that isn't signed in never counts.
-        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(AccountSession.OfficerClaim, "true")]));
+        ClaimsPrincipal user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(AccountSession.OfficerClaim, "true")]));
 
         Assert.False(user.IsOfficer());
     }
@@ -255,11 +255,11 @@ public class AccountPagesTests
     public async Task BearerHandler_SignedOut_SendsNoToken()
     {
         AuthenticationHeaderValue? sent = null;
-        var inner = new MockHttpMessageHandler();
+        MockHttpMessageHandler inner = new MockHttpMessageHandler();
         inner.When("*").With(r => { sent = r.Headers.Authorization; return true; }).Respond(HttpStatusCode.OK);
 
-        var handler = new ApiBearerTokenHandler(new HttpContextAccessor { HttpContext = new DefaultHttpContext() }) { InnerHandler = inner };
-        using var client = new HttpClient(handler);
+        ApiBearerTokenHandler handler = new ApiBearerTokenHandler(new HttpContextAccessor { HttpContext = new DefaultHttpContext() }) { InnerHandler = inner };
+        using HttpClient client = new HttpClient(handler);
         await client.GetAsync("http://localhost/api/products");
 
         Assert.Null(sent);
