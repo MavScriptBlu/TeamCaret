@@ -164,6 +164,12 @@ own, so a database seeded before CAR-67 gets it the next time the API starts. Ra
 setting it? The logins are only added when there are no customers yet, so start fresh with
 `task reset` then `task migrate` (or delete `ccos-dev.db` if you use the SQLite file).
 
+Changed the password after the logins already exist? Just restart the API. Every time it starts
+with the password set, it checks the four sample logins below and saves the new password on any
+that don't match yet (it also clears their failed tries and lockout). Logins that already match
+are left alone, and no other account is ever touched. Before this, the password only got set the
+day the logins were made, which is why the Azure demo logins stopped working.
+
 | Email | Who they are |
 | --- | --- |
 | `officer@ccos.test` | Current member who holds the President title (officer pages) |

@@ -60,32 +60,37 @@ public static class DevelopmentData
         bool hasCustomers = await db.Customers.AnyAsync(cancellationToken);
         bool hasAdvisor = await db.Users.AnyAsync(user => user.NormalizedEmail == SampleAdvisorEmail.ToUpperInvariant(), cancellationToken);
 
-        if (!hasCustomers || !hasAdvisor)
-        {
-            IConfiguration configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
-            string? sampleAccountSecret = configuration[SampleAccountsSettingKey];
+        IConfiguration configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+        string? sampleAccountSecret = configuration[SampleAccountsSettingKey];
+        ILogger logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>()
+            .CreateLogger(typeof(DevelopmentData));
 
-            if (string.IsNullOrWhiteSpace(sampleAccountSecret))
+        if (string.IsNullOrWhiteSpace(sampleAccountSecret))
+        {
+            if (!hasCustomers || !hasAdvisor)
             {
-                ILogger logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>()
-                    .CreateLogger(typeof(DevelopmentData));
                 logger.LogWarning(
                     "Sample logins were not created because {Setting} is not set. " +
                     "See \"Sample accounts\" in backend/README.md.",
                     SampleAccountsSettingKey);
             }
-            else
+        }
+        else
+        {
+            if (!hasCustomers)
             {
-                if (!hasCustomers)
-                {
-                    await SeedAccountsAsync(db, sampleAccountSecret, cancellationToken);
-                }
-
-                if (!hasAdvisor)
-                {
-                    await SeedAdvisorAsync(db, sampleAccountSecret);
-                }
+                await SeedAccountsAsync(db, sampleAccountSecret, cancellationToken);
             }
+
+            if (!hasAdvisor)
+            {
+                await SeedAdvisorAsync(db, sampleAccountSecret);
+            }
+
+            // The logins above only get a password the day they're made. If the setting changed
+            // after that (or the database got seeded from somebody's laptop with their own local
+            // password), the old password stuck and nobody could get in. This keeps them in step.
+            await SyncSampleLoginPasswordsAsync(db, sampleAccountSecret, logger, cancellationToken);
         }
 
         if (hasProducts)
@@ -294,6 +299,79 @@ public static class DevelopmentData
 
     /// <summary>The sample advisor's email (backend/README.md, "Sample accounts").</summary>
     private const string SampleAdvisorEmail = "advisor@ccos.test";
+
+    /// <summary>
+    /// Every sample login this class makes, already in the upper case Identity looks them up by.
+    /// The password sync only ever touches these four, so a real person's account can't get swept up.
+    /// </summary>
+    private static readonly string[] SampleLoginNormalizedEmails =
+    [
+        "OFFICER@CCOS.TEST",
+        "MEMBER@CCOS.TEST",
+        "GUEST@CCOS.TEST",
+        SampleAdvisorEmail.ToUpperInvariant(),
+    ];
+
+    /// <summary>
+    /// Makes sure every sample login that already exists opens with the password in
+    /// SampleAccounts:Password. Accounts only get hashed once, when they're first made, so changing
+    /// the setting later did nothing on its own (that's what broke the Azure demo logins).
+    /// For any sample login whose saved password doesn't match the setting, this saves the new
+    /// password, clears the failed-try count and any lockout, and gives it a new security stamp so
+    /// old sign-ins made with the old password stop working. Logins that already match are left
+    /// alone, so a normal restart changes nothing.
+    /// </summary>
+    /// <param name="db">The database the sample logins live in.</param>
+    /// <param name="sampleAccountSecret">The password from SampleAccounts:Password.</param>
+    /// <param name="logger">Where we say which logins got fixed (never the password itself).</param>
+    /// <param name="cancellationToken">Lets the app stop the setup early.</param>
+    private static async Task SyncSampleLoginPasswordsAsync(
+        AppDbContext db,
+        string sampleAccountSecret,
+        ILogger logger,
+        CancellationToken cancellationToken)
+    {
+        List<AppUser> sampleLogins = await db.Users
+            .Where(user => user.NormalizedEmail != null && SampleLoginNormalizedEmails.Contains(user.NormalizedEmail))
+            .ToListAsync(cancellationToken);
+
+        PasswordHasher<AppUser> passwordHasher = new PasswordHasher<AppUser>();
+        List<string> updatedEmails = new List<string>();
+
+        foreach (AppUser sampleLogin in sampleLogins)
+        {
+            // A login made with the right password but an older hash format still counts as a match
+            // (SuccessRehashNeeded), and Identity upgrades that one itself at sign-in.
+            bool passwordMatches = sampleLogin.PasswordHash is not null
+                && passwordHasher.VerifyHashedPassword(sampleLogin, sampleLogin.PasswordHash, sampleAccountSecret)
+                    != PasswordVerificationResult.Failed;
+
+            if (passwordMatches)
+            {
+                continue;
+            }
+
+            sampleLogin.PasswordHash = passwordHasher.HashPassword(sampleLogin, sampleAccountSecret);
+            sampleLogin.AccessFailedCount = 0;
+            sampleLogin.LockoutEnd = null;
+            sampleLogin.SecurityStamp = Guid.NewGuid().ToString();
+            sampleLogin.ConcurrencyStamp = Guid.NewGuid().ToString();
+            updatedEmails.Add(sampleLogin.Email ?? sampleLogin.UserName ?? sampleLogin.Id);
+        }
+
+        if (updatedEmails.Count == 0)
+        {
+            return;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        logger.LogInformation(
+            "Updated the password on {Count} sample login(s) to match {Setting}: {Emails}",
+            updatedEmails.Count,
+            SampleAccountsSettingKey,
+            string.Join(", ", updatedEmails));
+    }
 
     /// <summary>
     /// Seeds three sample people, each with a login (backend/README.md, "Sample accounts"):

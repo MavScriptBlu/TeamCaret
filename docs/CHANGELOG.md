@@ -2,6 +2,14 @@
 
 Database and design decisions, newest first.
 
+## 2026-12-07 · Sample logins follow the password setting
+
+- The sample logins on the Azure demo site turned down the password in `SampleAccounts__Password`. The accounts were there (the API found them and bumped their failed-try count), but their password got saved once, the day they were made, from whatever the setting said back then. Changing the setting later did nothing.
+- Decision: every time the seeder runs with the password set (Development, or `Database__SeedSampleData` on a hosted site), it checks the four sample logins and saves the current password on any that don't match. It also clears their failed tries and lockout and gives them a new security stamp, so sign-ins made with the old password stop working.
+- Only `officer@`, `member@`, `guest@` and `advisor@ccos.test` are ever touched, and only when the saved password doesn't match. A normal restart changes nothing. The log says which logins got updated, never the password.
+- Same heads up as before: these logins work on the public demo site, so turn `Database__SeedSampleData` off before a real launch.
+- Tests: `DevelopmentDataTests` seeds with one password then another and checks all four logins open with the new one, failed tries and lockout get cleared, a restart with the same password leaves them alone, and a real account with the same password isn't touched.
+
 ## 2026-12-04 · CAR-97 attendee quantities
 
 - Who's coming groups live tickets into one row per customer, purchase-time ticket name and order status, with a `quantity` in the attendee response. Different statuses for the same customer and ticket type remain separate rows; canceled registrations and registrations on canceled orders stay excluded.

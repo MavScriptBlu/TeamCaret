@@ -29,6 +29,8 @@ a colon (`ConnectionStrings:CCOS` becomes `ConnectionStrings__CCOS`).
 | `ASPNETCORE_ENVIRONMENT` | Yes | `Production` on a real host. `Development` adds sample data and logins, so don't use it there. |
 | `ConnectionStrings__CCOS` | Yes | The PostgreSQL connection string, for example `Host=...;Port=5432;Database=...;Username=...;Password=...`. The API won't start outside Development without it. |
 | `Database__MigrateOnStartup` | No | `true` makes the API create and update the tables each time it starts (see step 2). Default `false`. |
+| `Database__SeedSampleData` | No | `true` loads the sample products, venues, events and logins on a hosted demo site, and applies the migrations first. Only adds what's missing. Default `false`. Turn it off before a real launch. |
+| `SampleAccounts__Password` | With the line above | The shared password for the sample logins (`officer@ccos.test`, `member@ccos.test`, `guest@ccos.test`, `advisor@ccos.test`). Change it and restart the API, and the sample logins pick up the new one. Without it, no sample logins get made. |
 
 ### Website
 
@@ -60,8 +62,12 @@ Outside Development nothing creates the tables by itself. Pick one:
 
 Both are safe to run again; migrations that are already applied are skipped.
 
-Outside Development there's no sample data and no sample logins. Accounts are created through
-the website's Create account page.
+Outside Development there's no sample data and no sample logins, unless `Database__SeedSampleData`
+is on (the demo site). Accounts are created through the website's Create account page.
+
+Sample logins on the demo site say the password is wrong? Check `SampleAccounts__Password` on the
+API, then restart the API. On startup it saves that password on any sample login that doesn't
+match it yet and clears their failed tries, so they work again right after.
 
 ## 3. Start the apps
 
