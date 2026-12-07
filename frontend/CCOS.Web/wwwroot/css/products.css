@@ -876,6 +876,11 @@ a.product-card:hover {
         border: 3px solid #a12622;
     }
 
+    /* Mark paid or Mark picked up waiting for a yes: highlighted, but not in warning red. */
+    .venue-card.is-action-confirming {
+        border: 3px solid var(--gold);
+    }
+
 .venue-card-body {
     flex: 1;
     display: flex;

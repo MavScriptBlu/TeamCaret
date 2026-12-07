@@ -11,6 +11,7 @@
     var pendingForm = null;
     var opener = null;
     var highlightedCard = null;
+    var highlightClass = null;
 
     function positionDialog(button) {
         var bounds = button.getBoundingClientRect();
@@ -46,7 +47,14 @@
         dialog.setAttribute('aria-describedby', disclaimer.hidden
             ? 'orderActionMessage'
             : 'orderActionMessage orderActionDisclaimer');
-        card.classList.add('is-delete-confirming');
+
+        // Only Cancel order is a warning, so only Cancel gets the red button and the red card
+        // border. Mark paid and Mark picked up are normal steps, so they use the regular button.
+        var isCancel = !disclaimer.hidden;
+        confirmButton.classList.toggle('officer-delete', isCancel);
+        confirmButton.classList.toggle('officer-pill', !isCancel);
+        highlightClass = isCancel ? 'is-delete-confirming' : 'is-action-confirming';
+        card.classList.add(highlightClass);
 
         dialog.showModal();
         positionDialog(button);
@@ -65,12 +73,13 @@
     });
 
     dialog.addEventListener('close', function () {
-        if (highlightedCard) highlightedCard.classList.remove('is-delete-confirming');
+        if (highlightedCard && highlightClass) highlightedCard.classList.remove(highlightClass);
 
         var focusTarget = opener;
         pendingForm = null;
         opener = null;
         highlightedCard = null;
+        highlightClass = null;
         confirmButton.disabled = false;
         dialog.style.left = '';
         dialog.style.top = '';
