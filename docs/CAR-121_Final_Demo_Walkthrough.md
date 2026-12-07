@@ -42,7 +42,7 @@ Say: A member hears there's a Capture the Flag Night coming up and opens the clu
 
 ### Cart and Checkout
 
-Say: One cart holds merch and event tickets together, so it's one checkout instead of tracking down two officers.
+Say: One cart holds merch and event tickets together, so it's one checkout instead of a DM for the hoodie and a separate form for the event.
 
 | # | Do this | Show this |
 | --- | --- | --- |
