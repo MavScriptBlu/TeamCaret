@@ -86,18 +86,19 @@ public class CreateModelTests
         // Arrange
         _handlerMock.SetupAnyRequest().ThrowsAsync(new TaskCanceledException("User cancelled"));
 
-        var cts = new CancellationTokenSource();
-        cts.Cancel(); // Simulate user cancellation
+        // using so the token source gets cleaned up when the test ends (Codacy S2930)
+        using CancellationTokenSource cancellationSource = new CancellationTokenSource();
+        await cancellationSource.CancelAsync(); // Simulate user cancellation
 
         // Act & Assert
-        await Assert.ThrowsAsync<TaskCanceledException>(() => _model.OnPostAsync(cts.Token));
+        await Assert.ThrowsAsync<TaskCanceledException>(() => _model.OnPostAsync(cancellationSource.Token));
     }
 
     [Fact]
     public async Task OnPostAsync_ApiReturnsErrorStatusCode_AddsModelError_AndReturnsPage()
     {
         // Arrange
-        var errorResponse = new HttpResponseMessage(HttpStatusCode.InternalServerError);
+        HttpResponseMessage errorResponse = new HttpResponseMessage(HttpStatusCode.InternalServerError);
         _handlerMock.SetupAnyRequest().ReturnsAsync(errorResponse);
 
         // Act
@@ -128,10 +129,10 @@ public class CreateModelTests
     public async Task OnPostAsync_Success_SetsTempData_AndRedirectsToIndex()
     {
         // Arrange
-        var successResponse = new HttpResponseMessage(HttpStatusCode.Created);
+        HttpResponseMessage successResponse = new HttpResponseMessage(HttpStatusCode.Created);
         _handlerMock.SetupAnyRequest().ReturnsAsync(successResponse);
 
-        var tempDataMock = new Mock<ITempDataDictionary>();
+        Mock<ITempDataDictionary> tempDataMock = new Mock<ITempDataDictionary>();
         _model.TempData = tempDataMock.Object;
 
         // Act

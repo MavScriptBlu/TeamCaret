@@ -21,9 +21,9 @@ public sealed class CartLoader(ProductsApiClient productsApi, EventsApiClient ev
     /// <param name="cancellationToken">Stops the API calls when the visitor leaves.</param>
     public async Task<CartLoadResult> LoadAsync(Cart cart, bool isCurrentMember, CancellationToken cancellationToken)
     {
-        var lines = new List<CartLine>();
-        var notices = new List<string>();
-        var events = new Dictionary<int, EventInfo?>();
+        List<CartLine> lines = new List<CartLine>();
+        List<string> notices = new List<string>();
+        Dictionary<int, EventInfo?> events = new Dictionary<int, EventInfo?>();
         var changed = false;
 
         foreach (var item in cart.Items.ToList())

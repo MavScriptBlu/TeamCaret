@@ -151,7 +151,7 @@ public class IndexModel(EventsApiClient eventsApi, ILogger<IndexModel> logger) :
                 return RedirectToList(show, id);
             }
 
-            var request = new UpdateEventRequest(
+            UpdateEventRequest request = new UpdateEventRequest(
                 existing.Name,
                 existing.Description,
                 existing.StartsAtUtc,

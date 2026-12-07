@@ -122,7 +122,7 @@ public class VenueValidationTests
     /// </summary>
     private static List<ValidationResult> Validate(object model)
     {
-        var results = new List<ValidationResult>();
+        List<ValidationResult> results = new List<ValidationResult>();
         var type = model.GetType();
         var constructor = type.GetConstructors().OrderByDescending(c => c.GetParameters().Length).First();
 
@@ -131,7 +131,7 @@ public class VenueValidationTests
             var rules = parameter.GetCustomAttributes(typeof(ValidationAttribute), inherit: true)
                 .Cast<ValidationAttribute>();
             var value = type.GetProperty(parameter.Name!)!.GetValue(model);
-            var context = new ValidationContext(model) { MemberName = parameter.Name };
+            ValidationContext context = new ValidationContext(model) { MemberName = parameter.Name };
             Validator.TryValidateValue(value!, context, results, rules);
         }
 

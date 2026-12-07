@@ -55,7 +55,7 @@ public sealed class TicketBookingRepository(AppDbContext db)
     {
         // Combine lines for the same event into one total, then sort by event id. Always taking
         // events in the same order means two orders can't lock each other out (deadlock).
-        var groupedReservations = reservations
+        List<EventTicketReservation> groupedReservations = reservations
             .GroupBy(reservation => reservation.EventId)
             .Select(group => new EventTicketReservation(
                 group.Key,
@@ -227,7 +227,7 @@ public sealed class TicketBookingRepository(AppDbContext db)
         // Step 2: give the seats back, again in one UPDATE for all the events. The
         // "TicketsSold >= amount" check keeps the count from dropping below zero if the numbers
         // were ever out of sync.
-        var seatsBack = purchased
+        List<EventTicketReservation> seatsBack = purchased
             .GroupBy(eventId => eventId)
             .OrderBy(group => group.Key)
             .Select(group => new EventTicketReservation(group.Key, group.Count()))
@@ -308,7 +308,7 @@ public sealed class TicketBookingRepository(AppDbContext db)
         IReadOnlyList<EventTicketReservation> reservations,
         CancellationToken cancellationToken)
     {
-        var eventIds = reservations.Select(reservation => reservation.EventId).ToList();
+        List<int> eventIds = reservations.Select(reservation => reservation.EventId).ToList();
 
         var states = await db.Events
             .AsNoTracking()

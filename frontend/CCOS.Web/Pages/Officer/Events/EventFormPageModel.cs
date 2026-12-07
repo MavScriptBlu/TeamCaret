@@ -214,7 +214,7 @@ public abstract class EventFormPageModel : PageModel
     /// </summary>
     protected async Task ShowApiErrorsAsync(HttpResponseMessage response, CancellationToken cancellationToken)
     {
-        var fromApi = new ModelStateDictionary();
+        ModelStateDictionary fromApi = new ModelStateDictionary();
         await fromApi.AddApiValidationErrorsAsync(
             response,
             string.Empty,

@@ -26,7 +26,7 @@ public class HealthCheckTests(WebApplicationFactory<Program> factory) : IClassFi
     [Fact]
     public async Task Health_ApiHealthy_IsHealthy()
     {
-        using var fakeApi = new MockHttpMessageHandler();
+        using MockHttpMessageHandler fakeApi = new MockHttpMessageHandler();
         fakeApi.When("https://api.test/health").Respond("text/plain", "Healthy");
         using var client = CreateClient(fakeApi);
 
@@ -40,7 +40,7 @@ public class HealthCheckTests(WebApplicationFactory<Program> factory) : IClassFi
     public async Task Health_ApiUnhealthy_Is503()
     {
         // The API is up but can't reach its database.
-        using var fakeApi = new MockHttpMessageHandler();
+        using MockHttpMessageHandler fakeApi = new MockHttpMessageHandler();
         fakeApi.When("https://api.test/health").Respond(HttpStatusCode.ServiceUnavailable, "text/plain", "Unhealthy");
         using var client = CreateClient(fakeApi);
 

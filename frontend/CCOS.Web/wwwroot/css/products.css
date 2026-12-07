@@ -161,11 +161,16 @@ a.product-card:hover {
     aspect-ratio: 4 / 3;
     display: grid;
     place-items: center;
-    background: #e7e2e0;
+    overflow: hidden;
+    background: rgb(231 226 224);
 }
 
-    /* A real merch photo fills the whole picture spot, cropped to fit instead of squished. */
+    /* A real merch photo fills the whole picture spot, cropped to fit instead of squished.
+       It's pinned to the box so a tall or square photo can't stretch the card past 4:3
+       (the cards in a row came out different heights before). */
     .product-card-image img {
+        position: absolute;
+        inset: 0;
         width: 100%;
         height: 100%;
         object-fit: cover;

@@ -31,7 +31,7 @@ public class IndexModelTests
     public async Task OnGetAsync_WithProducts_PopulatesModel()
     {
         // Arrange
-        var products = new List<ProductDto>
+        List<ProductDto> products = new List<ProductDto>
         {
             new ProductDto(1, "Apparel", "T-Shirt", "A nice shirt", 20.00m, 15.00m, 10, true),
             new ProductDto(2, "Accessories", "Mug", "A cool mug", 10.00m, 8.00m, 0, true),
@@ -58,7 +58,7 @@ public class IndexModelTests
     public async Task OnGetAsync_WithCategoryFilter_FiltersProducts()
     {
         // Arrange
-        var products = new List<ProductDto>
+        List<ProductDto> products = new List<ProductDto>
         {
             new ProductDto(1, "Apparel", "T-Shirt", "A nice shirt", 20.00m, 15.00m, 10, true),
             new ProductDto(2, "Accessories", "Mug", "A cool mug", 10.00m, 8.00m, 0, true)
@@ -84,7 +84,7 @@ public class IndexModelTests
     public async Task OnGetAsync_WithInStockOnlyFilter_FiltersProducts()
     {
         // Arrange
-        var products = new List<ProductDto>
+        List<ProductDto> products = new List<ProductDto>
         {
             new ProductDto(1, "Apparel", "T-Shirt", "A nice shirt", 20.00m, 15.00m, 10, true),
             new ProductDto(2, "Accessories", "Mug", "A cool mug", 10.00m, 8.00m, 0, true)
@@ -110,7 +110,7 @@ public class IndexModelTests
     public async Task OnGetAsync_WithBothFilters_FiltersProducts()
     {
         // Arrange
-        var products = new List<ProductDto>
+        List<ProductDto> products = new List<ProductDto>
         {
             new ProductDto(1, "Apparel", "T-Shirt", "A nice shirt", 20.00m, 15.00m, 10, true),
             new ProductDto(2, "Accessories", "Mug", "A cool mug", 10.00m, 8.00m, 0, true),
@@ -211,7 +211,7 @@ public class IndexModelTests
     public void PriceYouPay_PicksTheLowerPriceTheVisitorCanSee(double price, double? memberPrice, double expected)
     {
         // InlineData can't hold decimals, so the prices come in as doubles.
-        var product = new ProductDto(1, "Apparel", "T-Shirt", null, (decimal)price, (decimal?)memberPrice, 1, true);
+        ProductDto product = new ProductDto(1, "Apparel", "T-Shirt", null, (decimal)price, (decimal?)memberPrice, 1, true);
 
         Assert.Equal((decimal)expected, IndexModel.PriceYouPay(product));
     }

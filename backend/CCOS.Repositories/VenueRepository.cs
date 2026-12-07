@@ -104,7 +104,7 @@ public sealed class VenueRepository(AppDbContext db)
         int capacity,
         CancellationToken cancellationToken = default)
     {
-        var venue = new Venue
+        Venue venue = new Venue
         {
             Name = name.Trim(),
             Capacity = capacity,

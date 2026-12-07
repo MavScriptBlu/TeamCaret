@@ -70,7 +70,7 @@ public class RegisterModel(AccountApiClient accounts, ILogger<RegisterModel> log
             return Page();
         }
 
-        var request = new RegisterAccountRequest(FirstName!.Trim(), LastName!.Trim(), Email!.Trim(), Password!);
+        RegisterAccountRequest request = new RegisterAccountRequest(FirstName!.Trim(), LastName!.Trim(), Email!.Trim(), Password!);
 
         try
         {

@@ -33,7 +33,7 @@ public class CreateModel(VenuesApiClient venuesApi, ILogger<CreateModel> logger)
         }
 
         // The Required rules guarantee these have values, so ! and .Value are safe.
-        var request = new CreateVenueRequest(
+        CreateVenueRequest request = new CreateVenueRequest(
             Name!,
             AddressLine1!,
             AddressLine2,

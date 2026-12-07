@@ -96,7 +96,7 @@ public sealed class EventRepository(AppDbContext db)
         decimal memberTicketPrice,
         CancellationToken cancellationToken = default)
     {
-        var @event = new Event
+        Event @event = new Event
         {
             Name = name.Trim(),
             Description = CleanDescription(description),

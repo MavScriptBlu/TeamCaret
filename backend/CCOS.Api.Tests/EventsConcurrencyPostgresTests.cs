@@ -37,9 +37,9 @@ public sealed class EventsConcurrencyPostgresTests(
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             await db.Database.EnsureCreatedAsync();
 
-            var venue = new Venue { Name = $"Concurrency Venue {Guid.NewGuid():N}", Capacity = 100 };
+            Venue venue = new Venue { Name = $"Concurrency Venue {Guid.NewGuid():N}", Capacity = 100 };
             var startsAt = DateTime.UtcNow.AddDays(10);
-            var @event = new Event
+            Event @event = new Event
             {
                 Venue = venue,
                 Name = "Original event name",

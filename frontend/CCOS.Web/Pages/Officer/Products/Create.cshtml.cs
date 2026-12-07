@@ -40,7 +40,7 @@ public class CreateModel(ProductsApiClient productsApi, ILogger<CreateModel> log
         }
 
         // The Required rules on ProductInput guarantee these numbers have values, so ! and .Value are safe.
-        var request = new CreateProductRequest(
+        CreateProductRequest request = new CreateProductRequest(
             Input.Category,
             Input.Name,
             Input.Description,

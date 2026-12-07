@@ -27,7 +27,7 @@ public static class VenueRemoveWarning
             return null;
         }
 
-        var names = upcomingEvents
+        List<string> names = upcomingEvents
             .Take(MaxNamesShown)
             .Select(@event => $"{@event.Name} ({ClubTime.ToClubTime(@event.StartsAtUtc).ToString("MMM d", CultureInfo.InvariantCulture)})")
             .ToList();
