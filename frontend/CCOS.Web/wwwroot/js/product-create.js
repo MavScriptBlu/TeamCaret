@@ -61,7 +61,7 @@
         // Only hand the picture box a blob: link, the kind the browser makes for a file
         // that's sitting on this computer. Nothing else (like a javascript: link) gets
         // through, and CodeQL counts this check as making the link safe.
-        const browserFileLinkPattern = /^blob:[a-z0-9.:\/\[\]-]+$/i;
+        const browserFileLinkPattern = /^blob:[a-z0-9.:/\[\]-]+$/i;
 
         if (browserFileLinkPattern.test(previewUrl)) {
             preview.src = previewUrl;
