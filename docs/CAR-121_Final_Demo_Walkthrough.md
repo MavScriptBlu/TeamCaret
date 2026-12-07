@@ -78,8 +78,8 @@ Say: The night's over. The hoodie was a hit, and the officer has a little cleanu
 | # | Do this | Show this |
 | --- | --- | --- |
 | 13 | Sidebar: **Product dashboard**, **Edit** on **Study Guide**, choose the photo file, **Save** | The officer adds a photo to the study guide for next week's workshop, and it shows in the store right away. |
-| 14 | Back on the Product dashboard, **Remove product** on **Club Notebook** and confirm | The notebooks sold out, so the officer takes them off the store. It's marked **Removed**, with "Removed by" Blu's name and the time. |
-| 15 | **Edit** on Club Notebook, tick **Show in the store**, **Save** | A new box of notebooks comes in, and one checkbox puts them back in the store. |
+| 14 | Back on the Product dashboard, **Remove product** on **Club Notebook** and confirm | The club is retiring the notebook, so the officer takes it off the store. It's marked **Removed**, with "Removed by" Blu's name and the time. |
+| 15 | **Edit** on Club Notebook, tick **Show in the store**, **Save** | Nothing was deleted, so old orders still show the notebook. If the club ever brings it back, one checkbox puts it back in the store. |
 
 ### Anywhere, on a phone
 
