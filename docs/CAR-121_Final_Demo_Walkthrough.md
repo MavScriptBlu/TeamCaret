@@ -2,7 +2,7 @@
 
 **Issue:** CAR-121 · **Author:** Dylan Morzfeld · **Last updated:** 2026-12-07 · **For:** Alumni presentation, Dec 9
 
-The demo is slide 5 of the presentation ("Let's see it work"). It tells one story: a student hears about Capture the Flag Night, signs up and grabs a hoodie, and then an officer runs the night of the event. Dylan presents while Blu drives: she does the "Do this" column, and Dylan talks through the "Show this" column. It takes about 12 minutes on the live Azure site. With the slides and questions, the whole presentation is 20–30 minutes.
+The demo is slide 5 of the presentation ("Let's see it work"). It tells one story: Dylan, as a member, hears about Capture the Flag Night, signs up and grabs a hoodie, and then Blu, as the officer, runs the night of the event. Dylan presents while Blu drives: she does the "Do this" column, and Dylan talks through the "Show this" column. It takes about 12 minutes on the live Azure site. With the slides and questions, the whole presentation is 20–30 minutes.
 
 ## Before the demo
 
@@ -25,51 +25,51 @@ Blu has the emails and passwords. Each one is a team member's account, so their 
 
 ## Into the demo (slide 5, "Let's see it work")
 
-The demo follows one student and one officer through a single event, from the day it's announced to the night it happens, in the same order as the chips on slide 5: **Shop → Cart → Checkout → RSVP → My orders → Officer view**.
+The demo follows Dylan as the member and Blu as the officer through a single event. Dylan tells his part in first person ("I"), starting as a member opening the site for the first time. It goes from the day it's announced to the night it happens, in the same order as the chips on slide 5: **Shop → Cart → Checkout → RSVP → My orders → Officer view**.
 
-Say: Let's see it work. Capture the Flag Night was just announced, and we're going to follow it from the first click to the night of the event.
+Say: Let's see it work. I'm a member of the club, and I just heard Capture the Flag Night was announced. I've never been on the club's site before, so let's start there.
 
 ## Demo click path (about 12 minutes)
 
-### Shop: the event gets announced
+### Shop: my first time on the site
 
-Say: A student hears about Capture the Flag Night and opens the club's site to check it out. They don't need an account to look around.
-
-| # | Do this | Show this |
-| --- | --- | --- |
-| 1 | Signed out, open the site | The first thing they see is the club's merch, with real photos and a price on everything. |
-| 2 | Sidebar: **Events** | There's Capture the Flag Night with every other upcoming event, each with where and when and its own banner. |
-
-### Cart and Checkout: they sign up and grab a hoodie
-
-Say: They decide to go. And while they're here, that hoodie looked pretty good too.
+Say: I open the site to check out CTF Night. I'm not even logged in yet, and I can already look around.
 
 | # | Do this | Show this |
 | --- | --- | --- |
-| 3 | Open **Capture the Flag Night**, **Add to cart**. Then Merch → **Club Hoodie**, **Add to cart** | The ticket and the hoodie go in the same cart, and the **Cart** count goes up with each one. |
-| 4 | Sidebar: **Cart**, then **Checkout** | To check out, it asks them to **Log in**. |
-| 5 | Log in with the **member** login (Dylan's account) | They're a member, so the prices drop: hoodie $35 → $28, ticket $10 → $5. Their membership just paid off. A student who isn't a member can do all of this too, at the regular price. |
-| 6 | **Place order** | **"Your order is reserved."** The hoodie and their seat are held, and they'll pay in person. |
+| 1 | Signed out, open the site | The first thing I see is the club's merch, with real photos and a price on everything. I didn't even know the club had merch. |
+| 2 | Sidebar: **Events** | There's Capture the Flag Night, with every other upcoming event, each with where and when and its own banner. |
 
-### RSVP and My orders: they plan their week
+### Cart and Checkout: I sign up and grab a hoodie
 
-Say: While they're on the site, they notice the club has a free Linux workshop that week too.
+Say: I'm going. And while I'm here, that hoodie looked pretty good too.
 
 | # | Do this | Show this |
 | --- | --- | --- |
-| 7 | Events → **Intro to Linux Workshop**, click **RSVP** | It's free for members, so it's one click: "You're going." Their seat is counted right away. |
-| 8 | Header: **My orders** | Both events are under **Upcoming events**, and their hoodie and CTF ticket are under **Orders**. Everything they signed up for, in one place. |
+| 3 | Open **Capture the Flag Night**, **Add to cart**. Then Merch → **Club Hoodie**, **Add to cart** | My ticket and the hoodie go in the same cart, and the **Cart** count goes up with each one. |
+| 4 | Sidebar: **Cart**, then **Checkout** | To check out, it asks me to **Log in**. |
+| 5 | Log in with the **member** login (Dylan's account) | I'm a member, so my prices drop: hoodie $35 → $28, ticket $10 → $5. My membership just paid off. A student who isn't a member can do all of this too, at the regular price. |
+| 6 | **Place order** | **"Your order is reserved."** My hoodie and my seat are held, and I'll pay in person. |
+
+### RSVP and My orders: I plan my week
+
+Say: While I'm on the site, I notice the club has a free Linux workshop that week too.
+
+| # | Do this | Show this |
+| --- | --- | --- |
+| 7 | Events → **Intro to Linux Workshop**, click **RSVP** | It's free for members, so it's one click: "You're going." My seat is counted right away. |
+| 8 | Header: **My orders** | Both events are under **Upcoming events**, and my hoodie and CTF ticket are under **Orders**. Everything I signed up for, in one place. |
 
 ### Officer view: the night of the event
 
-Say: Fast forward to Capture the Flag Night. An officer is at the door, and that student walks up.
+Say: Now fast forward to Capture the Flag Night. Blu is the officer at the door, and I walk up.
 
 | # | Do this | Show this |
 | --- | --- | --- |
-| 9 | **Log out**, log in with the **officer** login (Blu's account), sidebar: **Orders** | The officer pulls up Orders. Every order is in one list, including the student's, and can be filtered by Pending, Paid, Picked up and Canceled. |
-| 10 | On Dylan's order, **Mark paid** and confirm. Then **Mark picked up** and confirm | The student pays and grabs their hoodie. The officer marks it **Paid**, then **Picked up**, and the site records which officer did it and when: "Marked picked up by" Blu's name and the time. |
+| 9 | **Log out**, log in with the **officer** login (Blu's account), sidebar: **Orders** | The officer pulls up Orders. Every order is in one list, including mine, and can be filtered by Pending, Paid, Picked up and Canceled. |
+| 10 | On Dylan's order, **Mark paid** and confirm. Then **Mark picked up** and confirm | I pay and grab my hoodie. The officer marks it **Paid**, then **Picked up**, and the site records which officer did it and when: "Marked picked up by" Blu's name and the time. |
 | 11 | On Seng's order, **Cancel order**, then **Yes, cancel order** | Another student, who isn't a member, ordered a T-shirt but can't make it. The officer cancels it, and the T-shirt goes right back in stock. |
-| 12 | Sidebar: **Manage events**, open **Capture the Flag Night**, click **Who's coming** | Before doors open, the officer checks who's coming. The student is on the list (Dylan's name) with their ticket, marked **Picked up**. |
+| 12 | Sidebar: **Manage events**, open **Capture the Flag Night**, click **Who's coming** | Before doors open, the officer checks who's coming. I'm on the list with my ticket, marked **Picked up**. |
 
 ### Officer view: after the event
 
@@ -83,15 +83,15 @@ Say: The night's over. The hoodie was a hit, and the officer has a little cleanu
 
 ### Anywhere, on a phone
 
-Say: And that student never needed a laptop for any of it.
+Say: And I never needed a laptop for any of it.
 
 | # | Do this | Show this |
 | --- | --- | --- |
-| 16 | Show the site on a phone (or the phone view in DevTools) | Merch, the cart, checkout and My orders all fit a phone, so they could have done the whole thing from their phone, right at the event. |
+| 16 | Show the site on a phone (or the phone view in DevTools) | Merch, the cart, checkout and My orders all fit a phone, so I could have done the whole thing from my phone, right at the event. |
 
 ## Back to the slides
 
-Say: So from the first click to the night of the event: the student found the event, got their member price and signed up in a couple of minutes, and the officer ran the whole night from one screen. Back to the slides.
+Say: So from my first click to the night of the event: I found the event, got my member price and signed up in a couple of minutes, and Blu ran the whole night from one screen. Back to the slides.
 
 ## Cheat sheet (don't show)
 
