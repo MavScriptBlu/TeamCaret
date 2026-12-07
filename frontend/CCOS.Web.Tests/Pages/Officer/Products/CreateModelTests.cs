@@ -86,11 +86,12 @@ public class CreateModelTests
         // Arrange
         _handlerMock.SetupAnyRequest().ThrowsAsync(new TaskCanceledException("User cancelled"));
 
-        CancellationTokenSource cts = new CancellationTokenSource();
-        cts.Cancel(); // Simulate user cancellation
+        // using so the token source gets cleaned up when the test ends (Codacy S2930)
+        using CancellationTokenSource cancellationSource = new CancellationTokenSource();
+        await cancellationSource.CancelAsync(); // Simulate user cancellation
 
         // Act & Assert
-        await Assert.ThrowsAsync<TaskCanceledException>(() => _model.OnPostAsync(cts.Token));
+        await Assert.ThrowsAsync<TaskCanceledException>(() => _model.OnPostAsync(cancellationSource.Token));
     }
 
     [Fact]
