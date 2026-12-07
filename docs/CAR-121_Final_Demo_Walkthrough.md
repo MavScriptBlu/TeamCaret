@@ -33,7 +33,7 @@ Say: Let's see it work. We'll follow a member from browsing the shop all the way
 
 ### Shop
 
-Say: A member hears there's a Capture the Flag Night coming up and opens the club's site. Anyone can look around without an account, and there's no DM or form to fill out.
+Say: A member hears there's a Capture the Flag Night coming up and opens the club's site. Anyone can look around without an account, no account or form needed.
 
 | # | Do this | Show this |
 | --- | --- | --- |
@@ -68,7 +68,7 @@ Say: Now it's the night of the event, and an officer is running the table. Every
 
 | # | Do this | Show this |
 | --- | --- | --- |
-| 9 | **Log out**, log in with the **officer** login, sidebar: **Orders** | Every order in one list, with filters for Pending, Paid, Picked up and Canceled. No more orders scattered across DMs, forms and side chats (slide 3, point 01). |
+| 9 | **Log out**, log in with the **officer** login, sidebar: **Orders** | Every order in one list, with filters for Pending, Paid, Picked up and Canceled. Every order is in one place the officers can see (slide 3, point 01). |
 | 10 | On the member's order, **Mark paid** and confirm. Then **Mark picked up** and confirm | It asks first both times, so a stray tap can't change an order. Then **Paid**, then **Picked up**, with "Marked picked up by [officer's name]" and the time under it. No more tracking by hand (slide 3, point 03), and it's accountability for club money. |
 | 11 | On the guest's order, **Cancel order**, then **Yes, cancel order** | This one is from a student who isn't a member, which is why it shows regular prices. They can't make it. The order is **Canceled**, and the T-shirt goes back in stock on its own, so the store never sells something the club doesn't have. |
 | 12 | Sidebar: **Manage events**, open **Capture the Flag Night**, click **Who's coming** | Each person once with their ticket count: the member with **General × 1** and a **Picked up** tag. Officers can plan food, the room and check-in ahead of time. |
@@ -91,7 +91,7 @@ Say: Officers run the store themselves, so the club doesn't need a developer aft
 
 ## Back to the slides
 
-Say: So that's all three problems from slide 3 handled: orders in one place instead of DMs and forms, seats counted as people sign up, and officers working from one screen instead of by hand. Back to the slides.
+Say: So that's all three problems from slide 3 handled: every order in one place, seats counted as people sign up, and officers working from one screen instead of by hand. Back to the slides.
 
 ## Cheat sheet (don't show)
 
