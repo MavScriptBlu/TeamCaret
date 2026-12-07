@@ -2,6 +2,13 @@
 
 Database and design decisions, newest first.
 
+## 2026-12-07 · CodeQL photo preview alert
+
+- CodeQL flagged `product-create.js` with "DOM text reinterpreted as HTML": the photo you pick goes through `URL.createObjectURL` and then into the preview box's `src`, and CodeQL can't tell that link is safe.
+- Fix: the preview only gets the link if it's a `blob:` link (the kind the browser makes for a file on your own computer). Anything else, like a `javascript:` link, never reaches the picture box. If that ever fails, the preview is skipped and the photo still saves on Save.
+- Swapped every `var` in the file for `const`.
+- No change to what officers see when they pick or drop a photo.
+
 ## 2026-12-04 · CAR-97 attendee quantities
 
 - Who's coming groups live tickets into one row per customer, purchase-time ticket name and order status, with a `quantity` in the attendee response. Different statuses for the same customer and ticket type remain separate rows; canceled registrations and registrations on canceled orders stay excluded.
