@@ -10,18 +10,18 @@ The demo is slide 5 of the presentation ("Let's see it work"). It tells one stor
 2. Make the browser window full width (1024px or wider) so the sidebar shows. Zoom the browser to 110–125% so the room can read it.
 3. Have a photo file on the laptop (JPEG or PNG under 5 MB) for step 13.
 4. Make sure the member login's cart is empty, and that it has no RSVP for Intro to Linux Workshop.
-5. Prep a second order to cancel in step 11: log in with the **guest** login, add 1 Club T-Shirt to the cart, check out, then **log out**.
+5. Prep a second order to cancel in step 11: log in with the **guest** login (Seng's account), add 1 Club T-Shirt to the cart, check out, then **log out**.
 6. For step 16, have a phone ready with the site open, or know how to turn on the phone view in DevTools (390px wide).
 
 ## Logins
 
-Blu has the emails and passwords.
+Blu has the emails and passwords. Each one is a team member's account, so their name shows on screen.
 
-| Login | What it is | Sees |
+| Login | Account | Sees |
 | --- | --- | --- |
-| **Member** | Club member, not an officer | Member prices, free member RSVPs |
-| **Officer** | Officer account | Member prices and every officer page |
-| **Guest** | A normal sign-up with no membership | Regular prices only |
+| **Member** | Dylan's account | Member prices, free member RSVPs |
+| **Officer** | Blu's account | Member prices and every officer page |
+| **Guest** | Seng's account (a normal sign-up, no membership) | Regular prices only |
 
 ## Into the demo (slide 5, "Let's see it work")
 
@@ -48,7 +48,7 @@ Say: They decide to go. And while they're here, that hoodie looked pretty good t
 | --- | --- | --- |
 | 3 | Open **Capture the Flag Night**, **Add to cart**. Then Merch → **Club Hoodie**, **Add to cart** | The ticket and the hoodie go in the same cart, and the **Cart** count goes up with each one. |
 | 4 | Sidebar: **Cart**, then **Checkout** | To check out, it asks them to **Log in**. |
-| 5 | Log in with the **member** login | They're a member, so the prices drop: hoodie $35 → $28, ticket $10 → $5. Their membership just paid off. A student who isn't a member can do all of this too, at the regular price. |
+| 5 | Log in with the **member** login (Dylan's account) | They're a member, so the prices drop: hoodie $35 → $28, ticket $10 → $5. Their membership just paid off. A student who isn't a member can do all of this too, at the regular price. |
 | 6 | **Place order** | **"Your order is reserved."** The hoodie and their seat are held, and they'll pay in person. |
 
 ### RSVP and My orders: they plan their week
@@ -66,10 +66,10 @@ Say: Fast forward to Capture the Flag Night. An officer is at the door, and that
 
 | # | Do this | Show this |
 | --- | --- | --- |
-| 9 | **Log out**, log in with the **officer** login, sidebar: **Orders** | The officer pulls up Orders. Every order is in one list, including the student's, and can be filtered by Pending, Paid, Picked up and Canceled. |
-| 10 | On the member's order, **Mark paid** and confirm. Then **Mark picked up** and confirm | The student pays and grabs their hoodie. The officer marks it **Paid**, then **Picked up**, and the site records which officer did it and when. |
-| 11 | On the guest's order, **Cancel order**, then **Yes, cancel order** | Another student, who isn't a member, ordered a T-shirt but can't make it. The officer cancels it, and the T-shirt goes right back in stock. |
-| 12 | Sidebar: **Manage events**, open **Capture the Flag Night**, click **Who's coming** | Before doors open, the officer checks who's coming. The student is on the list with their ticket, marked **Picked up**. |
+| 9 | **Log out**, log in with the **officer** login (Blu's account), sidebar: **Orders** | The officer pulls up Orders. Every order is in one list, including the student's, and can be filtered by Pending, Paid, Picked up and Canceled. |
+| 10 | On Dylan's order, **Mark paid** and confirm. Then **Mark picked up** and confirm | The student pays and grabs their hoodie. The officer marks it **Paid**, then **Picked up**, and the site records which officer did it and when: "Marked picked up by" Blu's name and the time. |
+| 11 | On Seng's order, **Cancel order**, then **Yes, cancel order** | Another student, who isn't a member, ordered a T-shirt but can't make it. The officer cancels it, and the T-shirt goes right back in stock. |
+| 12 | Sidebar: **Manage events**, open **Capture the Flag Night**, click **Who's coming** | Before doors open, the officer checks who's coming. The student is on the list (Dylan's name) with their ticket, marked **Picked up**. |
 
 ### Officer view: after the event
 
@@ -78,7 +78,7 @@ Say: The night's over. The hoodie was a hit, and the officer has a little cleanu
 | # | Do this | Show this |
 | --- | --- | --- |
 | 13 | Sidebar: **Product dashboard**, **Edit** on **Study Guide**, choose the photo file, **Save** | The officer adds a photo to the study guide for next week's workshop, and it shows in the store right away. |
-| 14 | Back on the Product dashboard, **Remove product** on **Club Notebook** and confirm | The notebooks sold out, so the officer takes them off the store. It's marked **Removed**, with which officer removed it and when. |
+| 14 | Back on the Product dashboard, **Remove product** on **Club Notebook** and confirm | The notebooks sold out, so the officer takes them off the store. It's marked **Removed**, with "Removed by" Blu's name and the time. |
 | 15 | **Edit** on Club Notebook, tick **Show in the store**, **Save** | A new box of notebooks comes in, and one checkbox puts them back in the store. |
 
 ### Anywhere, on a phone
