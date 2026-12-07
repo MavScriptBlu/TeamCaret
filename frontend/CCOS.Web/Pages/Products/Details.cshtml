@@ -19,10 +19,11 @@
 <partial name="_CartMessage" />
 
 <div class="product-detail">
-    @* Merch photos are matched from the product name (Services/ProductPhotos.cs). Products
-       with no photo yet keep the placeholder boxes below. *@
+    @* The officer's uploaded photo when there is one, then the merch photos matched from the
+       product name (Services/ProductPhotos.cs, CAR-111). Products with no photo keep the
+       placeholder boxes below. *@
     @{
-        IReadOnlyList<ProductPhoto> photos = ProductPhotos.ForProduct(product.Name);
+        IReadOnlyList<ProductPhoto> photos = Model.Photos;
     }
     @if (photos.Count > 0)
     {

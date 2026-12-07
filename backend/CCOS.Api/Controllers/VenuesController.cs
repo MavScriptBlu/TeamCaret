@@ -165,5 +165,9 @@ public class VenuesController(VenueRepository venues) : ControllerBase
         venue.Address?.ZipCode,
         upcomingEvents
             .Select(@event => new VenueEventSummaryDto(@event.EventId, @event.Name, @event.StartsAtUtc))
-            .ToList());
+            .ToList())
+    {
+        RemovedByName = venue.RemovedByName,
+        RemovedAtUtc = venue.RemovedAtUtc,
+    };
 }

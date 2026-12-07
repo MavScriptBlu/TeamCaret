@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400"><title>Capture the flag: a maroon flag with a gold lock</title><defs><radialGradient id="glow" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#82142c" stop-opacity=".55"/><stop offset="1" stop-color="#272324" stop-opacity="0"/></radialGradient><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#fff" fill-opacity=".08"/></pattern></defs><rect width="600" height="400" fill="#272324"/><rect width="600" height="400" fill="url(#dots)"/><rect width="600" height="400" fill="url(#glow)"/>
+<rect x="246" y="92" width="8" height="236" rx="4" fill="#c9c1bf"/>
+<circle cx="250" cy="90" r="9" fill="#fdb71a"/>
+<path d="M254 104 C300 84 330 124 384 104 L384 186 C330 206 300 166 254 186 Z" fill="#82142c"/>
+<path d="M306 132 v-8 a11 11 0 0 1 22 0 v8" fill="none" stroke="#fdb71a" stroke-width="5"/>
+<rect x="300" y="130" width="34" height="28" rx="4" fill="#fdb71a"/>
+<circle cx="317" cy="142" r="4" fill="#82142c"/><rect x="315" y="144" width="4" height="8" rx="2" fill="#82142c"/>
+<ellipse cx="250" cy="330" rx="70" ry="10" fill="#000" fill-opacity=".35"/>
+<text x="120" y="120" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="16" fill="#fff" fill-opacity=".18">0110</text>
+<text x="420" y="250" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="16" fill="#fff" fill-opacity=".18">1001</text>
+<text x="300" y="372" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="22" fill="#fdb71a">flag{capture_me}</text>
+</svg>

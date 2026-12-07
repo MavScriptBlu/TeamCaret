@@ -112,6 +112,9 @@ public sealed class OfficerOrdersControllerTests : IClassFixture<WebApplicationF
         OfficerOrderDto? paid = await paidResponse.Content.ReadFromJsonAsync<OfficerOrderDto>();
         Assert.NotNull(paid);
         Assert.Equal(OrderStatuses.Paid, paid.Status);
+        // CAR-122: the officer's name and the time are saved with the change.
+        Assert.Equal("Test Officer", paid.StatusChangedByName);
+        Assert.NotNull(paid.StatusChangedAtUtc);
 
         using HttpResponseMessage pickupResponse = await ChangeStatusAsync(_orderId, OrderStatuses.PickedUp, paid.RowVersion);
         Assert.Equal(HttpStatusCode.OK, pickupResponse.StatusCode);

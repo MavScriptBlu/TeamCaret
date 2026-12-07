@@ -7,6 +7,7 @@
     var savedMessage = TempData["ProductSaved"] as string;
     var deactivatedMessage = TempData["ProductDeactivated"] as string;
     var deleteError = TempData["ProductDeleteError"] as string;
+    string? photoError = TempData["ProductPhotoError"] as string;
     var productMessage = deactivatedMessage ?? savedMessage ?? createdMessage;
 }
 
@@ -19,6 +20,10 @@
 @if (deleteError is not null)
 {
     <p class="products-empty" role="alert">@deleteError</p>
+}
+@if (photoError is not null)
+{
+    <p class="products-empty" role="alert">@photoError</p>
 }
 
 @* Matches Wireframe-Officer-Edit and Wireframe-SoftDelete-IsActive (assets/Wireframes-Product). *@
@@ -76,9 +81,9 @@ else
                     </summary>
 
                     <div class="officer-product-body">
-                        @* Same name-matched merch photo the store card shows, so officers see what shoppers see. *@
+                        @* Same photo the store card shows (uploaded, then name-matched), so officers see what shoppers see. *@
                         @{
-                            ProductPhoto? officerPhoto = ProductPhotos.MainFor(product.Name);
+                            ProductPhoto? officerPhoto = ProductPhotos.MainFor(product);
                         }
                         <div class="officer-product-image" aria-hidden="true">
                             @if (officerPhoto is not null)
@@ -94,7 +99,13 @@ else
                         <div class="officer-product-details">
                             @if (!product.IsActive)
                             {
-                                <p class="officer-deactivated">Removed from the store. Restore it from Edit.</p>
+                                <p class="officer-deactivated">
+                                    Removed from the store. Restore it from Edit.
+                                    @if (WhoDidIt.Line("Removed", product.RemovedByName, product.RemovedAtUtc) is string removedLine)
+                                    {
+                                        <span class="officer-stamp">@removedLine</span>
+                                    }
+                                </p>
                             }
                             <dl class="officer-facts">
                                 <div><dt>Name</dt><dd>@product.Name</dd></div>

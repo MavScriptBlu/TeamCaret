@@ -14,6 +14,12 @@ public class DetailsModel(ProductsApiClient productsApi, ILogger<DetailsModel> l
     /// <summary>The product to show. Set by OnGetAsync before the page draws.</summary>
     public ProductDetailViewModel Product { get; private set; } = default!;
 
+    /// <summary>
+    /// The photos to show, main photo first: the uploaded photo, else the name-matched merch
+    /// photos, else none (the page shows placeholders). See ProductPhotos (CAR-111).
+    /// </summary>
+    public IReadOnlyList<ProductPhoto> Photos { get; private set; } = [];
+
     /// <summary>How many of this product are already in the visitor's cart (CAR-92).</summary>
     public int InCart { get; private set; }
 
@@ -58,6 +64,7 @@ public class DetailsModel(ProductsApiClient productsApi, ILogger<DetailsModel> l
             product.Price,
             product.MemberPrice,
             product.StockQuantity);
+        Photos = ProductPhotos.ForProduct(product);
         InCart = HttpContext.GetCart().QuantityOf(CartItemKind.Product, product.ProductId);
         return Page();
     }

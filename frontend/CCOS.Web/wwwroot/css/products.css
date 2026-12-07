@@ -273,12 +273,14 @@ a.product-card:hover {
     }
 
 /* ---------- Empty and error states ---------- */
+/* Short "nothing here" lines. Same card as .empty-state in site.css (CAR-118). */
 .products-empty {
-    max-width: 580px;
+    max-width: 520px;
     margin: var(--s5) auto;
-    padding: var(--s4);
+    padding: var(--s5);
     text-align: center;
-    background: #e7e2e0;
+    background: var(--raised);
+    border: 1px solid var(--divider);
     border-radius: var(--r-sm);
 }
 
@@ -615,6 +617,17 @@ a.product-card:hover {
 
 /* "Removed" notice on officer products, events and venues. It sits in its own row across
    the top of the details, so it never covers them (CAR-81). */
+/* CAR-122: who removed it, and when. */
+.officer-stamp {
+    display: block;
+    margin-top: var(--s1);
+    font-weight: 600;
+}
+
+.order-stamp {
+    color: var(--muted);
+}
+
 .officer-deactivated {
     grid-column: 1 / -1;
     margin: 0;
@@ -986,4 +999,41 @@ a.product-card:hover {
     margin: auto 0 0;
     padding-top: var(--s2);
     border-top: 1px solid var(--divider);
+}
+
+/* ---------- Phones (CAR-117) ----------
+   Officer Orders, Who's coming and the other officer lists at about 390px: bigger tap targets,
+   a smaller page heading, and card buttons that share the row instead of crowding one side. */
+@media (width <= 600px) {
+    .officer-head h1 {
+        font-size: 28px;
+    }
+
+    .officer-pill,
+    .officer-delete,
+    .products-chip {
+        min-height: 44px;
+    }
+
+    .venue-card-actions {
+        gap: var(--s3);
+    }
+
+        .venue-card-actions > * {
+            flex: 1 1 auto;
+        }
+
+        .venue-card-actions .officer-pill,
+        .venue-card-actions .officer-delete {
+            width: 100%;
+            justify-content: center;
+        }
+
+    .officer-delete-dialog-actions {
+        flex-wrap: wrap;
+    }
+
+        .officer-delete-dialog-actions > * {
+            flex: 1 1 auto;
+        }
 }

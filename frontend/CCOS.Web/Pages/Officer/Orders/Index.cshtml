@@ -77,6 +77,11 @@ else
 							</div>
 							<p class="venue-fact"><strong>Customer:</strong> @(string.IsNullOrWhiteSpace(order.CustomerName) ? "Unknown customer" : order.CustomerName)</p>
 							<p class="venue-fact"><strong>Placed:</strong> @IndexModel.FormatOrderDate(order.OrderDateUtc) (Central time)</p>
+							@if (WhoDidIt.Line(WhoDidIt.OrderAction(order.Status), order.StatusChangedByName, order.StatusChangedAtUtc) is string changedLine)
+							{
+								@* CAR-122: who last changed the status, and when. *@
+								<p class="venue-fact order-stamp">@changedLine</p>
+							}
 							<div class="order-items">
 								<h3>Items:</h3>
 								<ul>
@@ -95,21 +100,35 @@ else
 								{
 									<form method="post" asp-page-handler="Pay" asp-route-id="@order.OrderId" asp-route-status="@Model.Status">
 										<input type="hidden" name="rowVersion" value="@order.RowVersion" />
-										<button type="submit" class="officer-pill">Mark paid</button>
+										<button type="button" class="officer-pill" data-order-action-button
+											data-confirm-title="Mark this order as paid?"
+											data-confirm-message="Are you sure you want to mark order #@order.OrderId as paid?"
+											data-confirm-text="Mark paid" aria-haspopup="dialog" aria-controls="orderActionDialog">
+											Mark paid
+										</button>
 									</form>
 								}
 								else
 								{
 									<form method="post" asp-page-handler="Pickup" asp-route-id="@order.OrderId" asp-route-status="@Model.Status">
 										<input type="hidden" name="rowVersion" value="@order.RowVersion" />
-										<button type="submit" class="officer-pill">Mark picked up</button>
+										<button type="button" class="officer-pill" data-order-action-button
+											data-confirm-title="Mark this order as picked up?"
+											data-confirm-message="Are you sure you want to mark order #@order.OrderId as picked up?"
+											data-confirm-text="Mark picked up" aria-haspopup="dialog" aria-controls="orderActionDialog">
+											Mark picked up
+										</button>
 									</form>
 								}
 								<form method="post" asp-page-handler="Cancel" asp-route-id="@order.OrderId" asp-route-status="@Model.Status"
-									  class="officer-delete-form" data-order-cancel-form>
+									  class="officer-delete-form">
 									<input type="hidden" name="rowVersion" value="@order.RowVersion" />
-									<button type="button" class="officer-delete" data-order-cancel-button
-											data-order-id="@order.OrderId" aria-haspopup="dialog" aria-controls="cancelOrderDialog">
+									<button type="button" class="officer-delete" data-order-action-button
+											data-order-id="@order.OrderId"
+											data-confirm-title="Cancel order?"
+											data-confirm-message="Are you sure you want to cancel order #@order.OrderId?"
+											data-confirm-text="Yes, cancel order" data-confirm-disclaimer="true"
+											aria-haspopup="dialog" aria-controls="orderActionDialog">
 										Cancel order
 									</button>
 								</form>
@@ -122,20 +141,20 @@ else
 	}
 }
 
-<dialog id="cancelOrderDialog" class="officer-delete-dialog" aria-modal="true"
-		aria-labelledby="cancelOrderTitle" aria-describedby="cancelOrderMessage cancelOrderDisclaimer">
-	<h2 id="cancelOrderTitle">Cancel order?</h2>
-	<p id="cancelOrderMessage">Are you sure you want to cancel order <strong id="cancelOrderId">#?</strong>?</p>
-	<p id="cancelOrderDisclaimer" class="officer-delete-disclaimer">
+<dialog id="orderActionDialog" class="officer-delete-dialog" aria-modal="true"
+		aria-labelledby="orderActionTitle" aria-describedby="orderActionMessage orderActionDisclaimer">
+	<h2 id="orderActionTitle">Cancel order?</h2>
+	<p id="orderActionMessage">Are you sure you want to cancel this order?</p>
+	<p id="orderActionDisclaimer" class="officer-delete-disclaimer">
 		Merchandise stock and event seats will be returned. A canceled order cannot be reactivated.
 		This action does not issue a payment refund.
 	</p>
 	<div class="officer-delete-dialog-actions">
-		<button type="button" class="officer-delete" id="confirmOrderCancel">Yes, cancel order</button>
-		<button type="button" class="officer-pill" id="dismissOrderCancel" autofocus>No</button>
+		<button type="button" class="officer-delete" id="confirmOrderAction">Yes, cancel order</button>
+		<button type="button" class="officer-pill" id="dismissOrderAction" autofocus>No</button>
 	</div>
 </dialog>
 
 @section Scripts {
-	<script src="~/js/officer-order-cancel.js" asp-append-version="true"></script>
+	<script src="~/js/officer-order-confirm.js" asp-append-version="true"></script>
 }

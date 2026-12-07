@@ -1,4 +1,5 @@
 using System.Text;
+using CCOS.Shared;
 
 namespace CCOS.Web.Services;
 
@@ -11,9 +12,10 @@ namespace CCOS.Web.Services;
 public sealed record ProductPhoto(string Path, string AltText);
 
 /// <summary>
-/// Picks the merch photos for a product from its name. The database doesn't keep images yet,
-/// so the website matches on words in the name ("Club Hoodie" gets the hoodie photo).
-/// A product with no matching word gets no photos and keeps the placeholder icon.
+/// Picks the photos for a product (CAR-111). The order is:
+/// 1. the photo an officer uploaded on Create or Edit product,
+/// 2. the merch photos in the repo, matched on words in the name ("Club Hoodie" gets the hoodie photo),
+/// 3. nothing, so the page keeps the placeholder icon.
 /// </summary>
 public static class ProductPhotos
 {
@@ -54,8 +56,53 @@ public static class ProductPhotos
         new PhotoRule(["hat", "cap", "beanie"], [Hat]),
     ];
 
+    // ---------- Uploaded photos (CAR-111) ----------
+
     /// <summary>
-    /// The photos for a product, main photo first. Empty when nothing in the name matches.
+    /// The photos for a product, main photo first. An uploaded photo wins over the name-matched
+    /// ones. Empty when there's no upload and nothing in the name matches.
+    /// </summary>
+    /// <param name="product">The product from the API.</param>
+    public static IReadOnlyList<ProductPhoto> ForProduct(ProductDto product)
+    {
+        ProductPhoto? uploadedPhoto = UploadedFor(product);
+
+        return uploadedPhoto is not null ? [uploadedPhoto] : ForProduct(product.Name);
+    }
+
+    /// <summary>
+    /// The main photo for a product card or the officer list, or null when the product has none.
+    /// </summary>
+    /// <param name="product">The product from the API.</param>
+    public static ProductPhoto? MainFor(ProductDto product)
+    {
+        IReadOnlyList<ProductPhoto> photos = ForProduct(product);
+
+        return photos.Count > 0 ? photos[0] : null;
+    }
+
+    /// <summary>
+    /// The uploaded photo for a product, or null when an officer hasn't uploaded one.
+    /// The upload time goes on the end of the address, so a replaced photo shows right away
+    /// instead of the old one the browser saved.
+    /// </summary>
+    /// <param name="product">The product from the API.</param>
+    public static ProductPhoto? UploadedFor(ProductDto product)
+    {
+        if (product.PhotoUpdatedAtUtc is not DateTime uploadedAt)
+        {
+            return null;
+        }
+
+        return new ProductPhoto(
+            $"~/Products/Photo/{product.ProductId}?v={uploadedAt.Ticks}",
+            $"Photo of {product.Name}");
+    }
+
+    // ---------- Name-matched photos ----------
+
+    /// <summary>
+    /// The name-matched photos for a product, main photo first. Empty when nothing in the name matches.
     /// </summary>
     /// <param name="productName">The product name, like "Club Hoodie".</param>
     public static IReadOnlyList<ProductPhoto> ForProduct(string? productName)
@@ -75,7 +122,7 @@ public static class ProductPhotos
     }
 
     /// <summary>
-    /// The main photo for a product card, or null when the product has none.
+    /// The main name-matched photo for a product, or null when nothing in the name matches.
     /// </summary>
     /// <param name="productName">The product name, like "Club Hoodie".</param>
     public static ProductPhoto? MainFor(string? productName)
@@ -90,8 +137,9 @@ public static class ProductPhotos
     /// <param name="Photos">The photos to use, main photo first.</param>
     private sealed record PhotoRule(string[] Words, ProductPhoto[] Photos);
 
-    /// <summary>Lowercase words in a name, with dashes, spaces and numbers dropped.</summary>
-    private static HashSet<string> SplitIntoWords(string productName)
+    /// <summary>Lowercase words in a name, with dashes, spaces and numbers dropped.
+    /// EventImages uses it too, so both lookups split names the same way.</summary>
+    internal static HashSet<string> SplitIntoWords(string productName)
     {
         HashSet<string> words = new(StringComparer.OrdinalIgnoreCase);
         StringBuilder currentWord = new();

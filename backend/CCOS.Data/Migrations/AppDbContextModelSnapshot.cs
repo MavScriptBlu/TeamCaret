@@ -146,6 +146,13 @@ namespace CCOS.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<DateTime?>("RemovedAtUtc")
+                        .HasColumnType("timestamp(0) with time zone");
+
+                    b.Property<string>("RemovedByName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<uint>("RowVersion")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -302,6 +309,13 @@ namespace CCOS.Data.Migrations
                         .HasColumnType("character varying(20)")
                         .HasDefaultValue("Pending");
 
+                    b.Property<DateTime?>("StatusChangedAtUtc")
+                        .HasColumnType("timestamp(0) with time zone");
+
+                    b.Property<string>("StatusChangedByName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<decimal>("TotalAmount")
                         .HasPrecision(10, 2)
                         .HasColumnType("numeric(10,2)");
@@ -402,6 +416,13 @@ namespace CCOS.Data.Migrations
                         .HasColumnType("character varying(10)")
                         .HasDefaultValue("Item");
 
+                    b.Property<DateTime?>("RemovedAtUtc")
+                        .HasColumnType("timestamp(0) with time zone");
+
+                    b.Property<string>("RemovedByName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<int>("StockQuantity")
                         .HasColumnType("integer");
 
@@ -421,6 +442,28 @@ namespace CCOS.Data.Migrations
                     b.HasDiscriminator<string>("ProductType").HasValue("Item");
 
                     b.UseTphMappingStrategy();
+                });
+
+            modelBuilder.Entity("CCOS.Data.Entities.ProductImage", b =>
+                {
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ProductId");
+
+                    b.ToTable("ProductImages", (string)null);
                 });
 
             modelBuilder.Entity("CCOS.Data.Entities.TicketRegistration", b =>
@@ -487,6 +530,13 @@ namespace CCOS.Data.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime?>("RemovedAtUtc")
+                        .HasColumnType("timestamp(0) with time zone");
+
+                    b.Property<string>("RemovedByName")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
@@ -783,6 +833,15 @@ namespace CCOS.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Order");
+                });
+
+            modelBuilder.Entity("CCOS.Data.Entities.ProductImage", b =>
+                {
+                    b.HasOne("CCOS.Data.Entities.Product", null)
+                        .WithOne()
+                        .HasForeignKey("CCOS.Data.Entities.ProductImage", "ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CCOS.Data.Entities.TicketRegistration", b =>

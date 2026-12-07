@@ -32,7 +32,7 @@ public sealed class AttendeesModelTests
             .ReturnsJsonResponse(new EventAttendeesDto(
                 7,
                 "Robot Night",
-                [new EventAttendeeDto("Ava Stone", "General", OrderStatuses.Paid)]));
+                [new EventAttendeeDto("Ava Stone", "General", OrderStatuses.Paid, 3)]));
 
         await _model.OnGetAsync(7, CancellationToken.None);
 
@@ -44,6 +44,7 @@ public sealed class AttendeesModelTests
         Assert.Equal("Ava Stone", attendee.Name);
         Assert.Equal("General", attendee.TicketName);
         Assert.Equal(OrderStatuses.Paid, attendee.OrderStatus);
+        Assert.Equal(3, attendee.Quantity);
         _handlerMock.VerifyRequest(HttpMethod.Get, "http://localhost/api/events/officer/7/attendees", Times.Once());
     }
 

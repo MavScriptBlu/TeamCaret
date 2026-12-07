@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400"><title>Workshop: a terminal window with commands typed in</title><defs><radialGradient id="glow" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#82142c" stop-opacity=".55"/><stop offset="1" stop-color="#272324" stop-opacity="0"/></radialGradient><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#fff" fill-opacity=".08"/></pattern></defs><rect width="600" height="400" fill="#272324"/><rect width="600" height="400" fill="url(#dots)"/><rect width="600" height="400" fill="url(#glow)"/>
+<rect x="120" y="80" width="360" height="240" rx="12" fill="#1b1819" stroke="#4a4346" stroke-width="2"/>
+<path d="M132 80 h336 a12 12 0 0 1 12 12 v22 h-360 v-22 a12 12 0 0 1 12 -12 z" fill="#3a3436"/>
+<circle cx="142" cy="97" r="6" fill="#82142c"/><circle cx="162" cy="97" r="6" fill="#fdb71a"/><circle cx="182" cy="97" r="6" fill="#8a8285"/>
+<g font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18" fill="#e8e2e0">
+<text x="144" y="150"><tspan fill="#fdb71a">$</tspan> whoami</text>
+<text x="144" y="180">cougar</text>
+<text x="144" y="210"><tspan fill="#fdb71a">$</tspan> ls ~/workshop</text>
+<text x="144" y="240">intro.sh  notes.txt  labs/</text>
+<text x="144" y="270" fill="#fdb71a">$</text>
+</g>
+<rect x="166" y="256" width="11" height="18" fill="#fdb71a"/>
+</svg>

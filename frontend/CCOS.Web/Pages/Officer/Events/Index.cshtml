@@ -72,14 +72,21 @@ else
                     </summary>
 
                     <div class="officer-product-body">
-                        <div class="officer-product-image" aria-hidden="true">
-                            <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
+                        @* Same banner the public event page shows (Services/EventImages.cs). *@
+                        <div class="officer-product-image">
+                            <img src="@Url.Content(EventImages.For(item.Event.Name).Path)" alt="" loading="lazy" decoding="async" />
                         </div>
 
                         <div class="officer-product-details">
                             @if (!item.Event.IsActive)
                             {
-                                <p class="officer-deactivated">Removed from the event list. Nothing was deleted. Restore it any time.</p>
+                                <p class="officer-deactivated">
+                                    Removed from the event list. Nothing was deleted. Restore it any time.
+                                    @if (WhoDidIt.Line("Removed", item.Event.RemovedByName, item.Event.RemovedAtUtc) is string removedLine)
+                                    {
+                                        <span class="officer-stamp">@removedLine</span>
+                                    }
+                                </p>
                             }
                             <dl class="officer-facts">
                                 <div><dt>Name</dt><dd>@item.Event.Name</dd></div>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400"><title>Club event: three club members talking</title><defs><radialGradient id="glow" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#82142c" stop-opacity=".55"/><stop offset="1" stop-color="#272324" stop-opacity="0"/></radialGradient><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#fff" fill-opacity=".08"/></pattern></defs><rect width="600" height="400" fill="#272324"/><rect width="600" height="400" fill="url(#dots)"/><rect width="600" height="400" fill="url(#glow)"/>
+<g fill="#6b6164"><circle cx="230" cy="182" r="24"/><path d="M188 290 v-20 a42 42 0 0 1 84 0 v20 z"/><circle cx="370" cy="182" r="24"/><path d="M328 290 v-20 a42 42 0 0 1 84 0 v20 z"/></g>
+<g fill="#82142c"><circle cx="300" cy="160" r="30"/><path d="M246 290 v-24 a54 54 0 0 1 108 0 v24 z"/></g>
+<rect x="340" y="70" width="110" height="56" rx="16" fill="#fdb71a"/><path d="M362 124 h14 l-18 18 z" fill="#fdb71a"/>
+<g fill="#82142c"><circle cx="372" cy="98" r="6"/><circle cx="395" cy="98" r="6"/><circle cx="418" cy="98" r="6"/></g>
+<text x="300" y="345" text-anchor="middle" font-family="Montserrat, system-ui, sans-serif" font-size="26" font-weight="700" letter-spacing="2" fill="#fff">CYBER COUGARS</text>
+</svg>
