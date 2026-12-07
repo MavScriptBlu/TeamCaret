@@ -573,6 +573,11 @@ a.product-card:hover {
     box-shadow: 0 12px 40px rgb(39 35 36 / 28%);
 }
 
+    /* Officer Orders: Mark paid and Mark picked up use the same box, without the warning red. */
+    .officer-delete-dialog.is-action {
+        border-color: var(--gold);
+    }
+
     .officer-delete-dialog h2 {
         margin: 0 0 var(--s3);
         font-size: 20px;

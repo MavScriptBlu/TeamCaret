@@ -53,6 +53,7 @@
         var isCancel = !disclaimer.hidden;
         confirmButton.classList.toggle('officer-delete', isCancel);
         confirmButton.classList.toggle('officer-pill', !isCancel);
+        dialog.classList.toggle('is-action', !isCancel);
         highlightClass = isCancel ? 'is-delete-confirming' : 'is-action-confirming';
         card.classList.add(highlightClass);
 
