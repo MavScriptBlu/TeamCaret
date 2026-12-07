@@ -165,7 +165,7 @@ public class IndexModel(VenuesApiClient venuesApi, ILogger<IndexModel> logger) :
                 return RedirectToList(show, id);
             }
 
-            var request = new UpdateVenueRequest(
+            UpdateVenueRequest request = new UpdateVenueRequest(
                 venue.Name,
                 venue.AddressLine1,
                 venue.AddressLine2,

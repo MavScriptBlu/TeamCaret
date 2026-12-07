@@ -43,7 +43,7 @@ internal static class CartTestContext
 {
     public static HttpContext Attach(PageModel model, Cart? cart = null, bool member = false)
     {
-        var http = new DefaultHttpContext();
+        DefaultHttpContext http = new DefaultHttpContext();
         http.Features.Set<ISessionFeature>(new SessionFeature(new TestSession()));
         if (member)
         {

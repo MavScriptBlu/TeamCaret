@@ -57,7 +57,7 @@ public class CreateModelTests
 
     private static List<ValidationResult> Check(object model, string propertyName, object? value)
     {
-        var results = new List<ValidationResult>();
+        List<ValidationResult> results = new List<ValidationResult>();
         Validator.TryValidateProperty(
             value,
             new ValidationContext(model) { MemberName = propertyName },

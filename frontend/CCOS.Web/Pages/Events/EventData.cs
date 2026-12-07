@@ -181,7 +181,7 @@ public static class ClubTime
     /// </summary>
     public static DateTime? ToUtc(DateOnly date, TimeOnly time)
     {
-        var clubTime = date.ToDateTime(time, DateTimeKind.Unspecified);
+        DateTime clubTime = date.ToDateTime(time, DateTimeKind.Unspecified);
 
         if (ClubTimeZone.IsInvalidTime(clubTime))
         {

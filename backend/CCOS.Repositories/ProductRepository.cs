@@ -28,7 +28,7 @@ public sealed class ProductRepository(AppDbContext db)
         int stockQuantity,
         CancellationToken cancellationToken = default)
     {
-        var product = new Product
+        Product product = new Product
         {
             Category = category,
             Name = name,

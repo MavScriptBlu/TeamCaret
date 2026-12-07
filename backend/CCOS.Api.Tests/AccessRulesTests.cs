@@ -52,7 +52,7 @@ public sealed class AccessRulesTests : IClassFixture<WebApplicationFactory<Progr
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await db.Database.EnsureCreatedAsync();
 
-        var shirt = new Product { Category = "Apparel", Name = "Club Shirt", Price = 25m, MemberPrice = 20m, StockQuantity = 10, IsActive = true };
+        Product shirt = new Product { Category = "Apparel", Name = "Club Shirt", Price = 25m, MemberPrice = 20m, StockQuantity = 10, IsActive = true };
         db.Products.AddRange(
             shirt,
             new Product { Category = "Apparel", Name = "Old Hat", Price = 15m, MemberPrice = 10m, StockQuantity = 5, IsActive = false });
@@ -96,7 +96,7 @@ public sealed class AccessRulesTests : IClassFixture<WebApplicationFactory<Progr
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var user = await db.Users.AsNoTracking().SingleAsync(account => account.Email == email);
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
             db.Members.Add(new Member { MemberId = user.CustomerId, JoinedDate = today.AddMonths(-6), MemberExpiration = today.AddMonths(6) });
             db.Officers.Add(new Officer { OfficerId = user.CustomerId, Title = "President", GrantedDate = today.AddMonths(-6) });
             await db.SaveChangesAsync();
@@ -256,7 +256,7 @@ public sealed class AccessRulesTests : IClassFixture<WebApplicationFactory<Progr
             using var scope = _factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var user = await db.Users.AsNoTracking().SingleAsync(account => account.Email == email);
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
             var expired = caller is Caller.ExpiredMember or Caller.ExpiredOfficer;
             var expiration = expired ? today.AddDays(-30) : today.AddDays(30);
 

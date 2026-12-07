@@ -27,13 +27,13 @@ public sealed class AccountRepository(AppDbContext db, UserManager<AppUser> user
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
         // Save the customer first so the login can point at its CustomerId.
-        var customer = new Customer { FirstName = firstName.Trim(), LastName = lastName.Trim() };
+        Customer customer = new Customer { FirstName = firstName.Trim(), LastName = lastName.Trim() };
         db.Customers.Add(customer);
         await db.SaveChangesAsync(cancellationToken);
 
         // UserManager uses the same AppDbContext, so this save is part of the same transaction.
         var trimmedEmail = email.Trim();
-        var user = new AppUser { UserName = trimmedEmail, Email = trimmedEmail, CustomerId = customer.CustomerId };
+        AppUser user = new AppUser { UserName = trimmedEmail, Email = trimmedEmail, CustomerId = customer.CustomerId };
         var result = await userManager.CreateAsync(user, newAccountSecret);
 
         if (!result.Succeeded)

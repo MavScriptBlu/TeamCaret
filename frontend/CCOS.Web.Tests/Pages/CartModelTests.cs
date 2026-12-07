@@ -19,7 +19,7 @@ public class CartModelTests
 
     public CartModelTests()
     {
-        var httpClient = _mockHttp.ToHttpClient();
+        HttpClient httpClient = _mockHttp.ToHttpClient();
         httpClient.BaseAddress = new Uri("http://localhost");
         _model = new CartModel(new ProductsApiClient(httpClient), new EventsApiClient(httpClient), new Mock<ILogger<CartModel>>().Object);
     }

@@ -368,7 +368,7 @@ public sealed class AccountApiTests : IClassFixture<WebApplicationFactory<Progra
     /// </summary>
     private async Task<bool> PassesAsync(TestAccount account, string policy)
     {
-        var principal = new ClaimsPrincipal(new ClaimsIdentity(
+        ClaimsPrincipal principal = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, account.UserId)],
             authenticationType: "Test"));
 

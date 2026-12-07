@@ -12,7 +12,7 @@ public class ProductCreateInputTests
     public void Validate_ValidPrices_ReturnsNoErrors()
     {
         // Arrange
-        var input = new ProductInput
+        ProductInput input = new ProductInput
         {
             Category = "Category1",
             Name = "Product 1",
@@ -20,10 +20,10 @@ public class ProductCreateInputTests
             MemberPrice = 8.0m,
             StockQuantity = 50
         };
-        var validationContext = new ValidationContext(input);
+        ValidationContext validationContext = new ValidationContext(input);
 
         // Act
-        var results = input.Validate(validationContext).ToList();
+        List<ValidationResult> results = input.Validate(validationContext).ToList();
 
         // Assert
         Assert.Empty(results);
@@ -33,7 +33,7 @@ public class ProductCreateInputTests
     public void Validate_MemberPriceGreaterThanRegularPrice_ReturnsValidationError()
     {
         // Arrange
-        var input = new ProductInput
+        ProductInput input = new ProductInput
         {
             Category = "Category1",
             Name = "Product 1",
@@ -41,10 +41,10 @@ public class ProductCreateInputTests
             MemberPrice = 12.0m,
             StockQuantity = 50
         };
-        var validationContext = new ValidationContext(input);
+        ValidationContext validationContext = new ValidationContext(input);
 
         // Act
-        var results = input.Validate(validationContext).ToList();
+        List<ValidationResult> results = input.Validate(validationContext).ToList();
 
         // Assert
         Assert.Single(results);
@@ -56,7 +56,7 @@ public class ProductCreateInputTests
     public void Validate_PricesEqual_ReturnsNoErrors()
     {
         // Arrange
-        var input = new ProductInput
+        ProductInput input = new ProductInput
         {
             Category = "Category1",
             Name = "Product 1",
@@ -64,10 +64,10 @@ public class ProductCreateInputTests
             MemberPrice = 10.0m,
             StockQuantity = 50
         };
-        var validationContext = new ValidationContext(input);
+        ValidationContext validationContext = new ValidationContext(input);
 
         // Act
-        var results = input.Validate(validationContext).ToList();
+        List<ValidationResult> results = input.Validate(validationContext).ToList();
 
         // Assert
         Assert.Empty(results);

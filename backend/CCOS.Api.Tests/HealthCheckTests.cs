@@ -25,7 +25,7 @@ public class HealthCheckTests(WebApplicationFactory<Program> factory) : IClassFi
     [Fact]
     public async Task Health_database_reachable_is_healthy()
     {
-        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await using SqliteConnection connection = new SqliteConnection("Data Source=:memory:");
         await connection.OpenAsync();
         using var client = CreateClient(options => options.UseSqlite(connection));
 
@@ -51,7 +51,7 @@ public class HealthCheckTests(WebApplicationFactory<Program> factory) : IClassFi
     [Fact]
     public async Task Health_needs_no_sign_in()
     {
-        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await using SqliteConnection connection = new SqliteConnection("Data Source=:memory:");
         await connection.OpenAsync();
         using var client = CreateClient(options => options.UseSqlite(connection));
 

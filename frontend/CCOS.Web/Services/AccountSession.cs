@@ -79,7 +79,7 @@ public static class AccountSession
     /// </summary>
     public static ClaimsPrincipal CreatePrincipal(CurrentAccountDto account)
     {
-        var claims = new List<Claim>
+        List<Claim> claims = new List<Claim>
         {
             new(ClaimTypes.Name, account.FirstName),
             new(ClaimTypes.GivenName, account.FirstName),
@@ -104,7 +104,7 @@ public static class AccountSession
     /// <summary>Cookie settings for a new sign-in: the tokens, and when the access token runs out.</summary>
     public static AuthenticationProperties CreateProperties(LoginTokens tokens, DateTimeOffset now)
     {
-        var properties = new AuthenticationProperties { IsPersistent = false };
+        AuthenticationProperties properties = new AuthenticationProperties { IsPersistent = false };
         StoreTokens(properties, tokens, now);
         return properties;
     }

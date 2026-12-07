@@ -60,10 +60,10 @@ public class EventsWriteControllerTests : IClassFixture<WebApplicationFactory<Pr
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await db.Database.EnsureCreatedAsync();
 
-        var venue = new Venue { Name = "Main Hall", Capacity = 100 };
-        var removedVenue = new Venue { Name = "Old Gym", Capacity = 50, IsActive = false };
+        Venue venue = new Venue { Name = "Main Hall", Capacity = 100 };
+        Venue removedVenue = new Venue { Name = "Old Gym", Capacity = 50, IsActive = false };
 
-        var soldEvent = new Event
+        Event soldEvent = new Event
         {
             Venue = venue,
             Name = "Sold Out Soon",
@@ -75,7 +75,7 @@ public class EventsWriteControllerTests : IClassFixture<WebApplicationFactory<Pr
         soldEvent.TicketTypes.Add(new TicketType { Category = "Tickets", Name = "General", Price = 10m, MemberPrice = 5m });
 
         // A removed event, and one in the past: both only show up on the officer list.
-        var removedEvent = new Event
+        Event removedEvent = new Event
         {
             Venue = venue,
             Name = "Removed Meetup",
@@ -87,7 +87,7 @@ public class EventsWriteControllerTests : IClassFixture<WebApplicationFactory<Pr
         removedEvent.TicketTypes.Add(new TicketType { Category = "Tickets", Name = "General", Price = 0m, MemberPrice = 0m });
 
         // Active, but already over: hidden from the public list and its page (CAR-69).
-        var pastEvent = new Event
+        Event pastEvent = new Event
         {
             Venue = venue,
             Name = "Last Month's Meetup",
@@ -318,7 +318,7 @@ public class EventsWriteControllerTests : IClassFixture<WebApplicationFactory<Pr
     [Fact]
     public async Task Put_with_IsActive_true_restores_a_removed_event()
     {
-        var restore = new UpdateEventRequest(
+        UpdateEventRequest restore = new UpdateEventRequest(
             "Removed Meetup",
             null,
             DateTime.UtcNow.AddDays(3),
@@ -440,7 +440,7 @@ public class EventsWriteControllerTests : IClassFixture<WebApplicationFactory<Pr
     {
         var start = DateTime.UtcNow;
 
-        var problems = EventRules.Check(start, start, 10m, 5m).ToList();
+        List<ValidationResult> problems = EventRules.Check(start, start, 10m, 5m).ToList();
 
         var problem = Assert.Single(problems);
         Assert.Contains("EndsAtUtc", problem.MemberNames);

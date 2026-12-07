@@ -55,7 +55,7 @@ public class VenuesControllerTests : IClassFixture<WebApplicationFactory<Program
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await db.Database.EnsureCreatedAsync();
 
-        var mainVenue = new Venue
+        Venue mainVenue = new Venue
         {
             Name = "Main Hall",
             Capacity = 100,
@@ -69,7 +69,7 @@ public class VenuesControllerTests : IClassFixture<WebApplicationFactory<Program
             },
         };
 
-        var removedVenue = new Venue
+        Venue removedVenue = new Venue
         {
             Name = "Old Gym",
             Capacity = 50,
@@ -84,7 +84,7 @@ public class VenuesControllerTests : IClassFixture<WebApplicationFactory<Program
         };
 
         // Like the sample venues: saved without an address.
-        var noAddressVenue = new Venue { Name = "Sample Room", Capacity = 30 };
+        Venue noAddressVenue = new Venue { Name = "Sample Room", Capacity = 30 };
 
         db.Venues.AddRange(mainVenue, removedVenue, noAddressVenue);
         await db.SaveChangesAsync();
@@ -115,7 +115,7 @@ public class VenuesControllerTests : IClassFixture<WebApplicationFactory<Program
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
         var startsAtUtc = DateTime.UtcNow.AddDays(daysFromNow);
-        var newEvent = new Event
+        Event newEvent = new Event
         {
             VenueId = venueId,
             Name = name,
@@ -202,7 +202,7 @@ public class VenuesControllerTests : IClassFixture<WebApplicationFactory<Program
     [Fact]
     public async Task Put_updates_the_venue_and_address()
     {
-        var request = new UpdateVenueRequest("Main Hall East", "2 New St", null, "Plover", "wi", "54467-0001", 120);
+        UpdateVenueRequest request = new UpdateVenueRequest("Main Hall East", "2 New St", null, "Plover", "wi", "54467-0001", 120);
 
         var response = await _client.PutAsJsonAsync($"/api/venues/{_mainVenueId}", request);
 
@@ -421,7 +421,7 @@ public class ZipCodeRulesTests
     // Runs the attribute on a single value and says whether it passed.
     private static bool IsValid(string? zipCode)
     {
-        var attribute = new RegularExpressionAttribute(ZipCodeRules.Pattern);
+        RegularExpressionAttribute attribute = new RegularExpressionAttribute(ZipCodeRules.Pattern);
         return attribute.IsValid(zipCode);
     }
 

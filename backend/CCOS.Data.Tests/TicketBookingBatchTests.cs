@@ -42,7 +42,7 @@ public sealed class TicketBookingBatchTests : IAsyncLifetime
     private async Task<Event> AddEventAsync(int capacity, int sold = 0, bool isActive = true)
     {
         var start = DateTime.UtcNow.AddDays(1);
-        var @event = new Event
+        Event @event = new Event
         {
             Venue = _venue,
             Name = "Event",
@@ -188,13 +188,13 @@ public sealed class TicketBookingBatchTests : IAsyncLifetime
     private async Task<Order> AddOrderAsync(params (Event Event, int Tickets)[] lines)
     {
         // Every order belongs to a customer now (CAR-91).
-        var order = new Order { Customer = new Customer { FirstName = "Test", LastName = "Buyer" }, OrderDate = DateTime.UtcNow, TotalAmount = 10 };
+        Order order = new Order { Customer = new Customer { FirstName = "Test", LastName = "Buyer" }, OrderDate = DateTime.UtcNow, TotalAmount = 10 };
         _db.Orders.Add(order);
         await _db.SaveChangesAsync();
 
         foreach (var (@event, tickets) in lines)
         {
-            var ticketType = new TicketType
+            TicketType ticketType = new TicketType
             {
                 Name = "General",
                 Category = "Tickets",
@@ -205,7 +205,7 @@ public sealed class TicketBookingBatchTests : IAsyncLifetime
             _db.TicketTypes.Add(ticketType);
             await _db.SaveChangesAsync();
 
-            var orderLine = new OrderLine
+            OrderLine orderLine = new OrderLine
             {
                 Order = order,
                 ProductId = ticketType.ProductId,

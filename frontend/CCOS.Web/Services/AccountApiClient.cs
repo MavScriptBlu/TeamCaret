@@ -64,7 +64,7 @@ public sealed class AccountApiClient(HttpClient http)
     /// </summary>
     public async Task<CurrentAccountDto?> GetMeAsync(string accessToken, CancellationToken cancellationToken = default)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, "api/me");
+        using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, new Uri("api/me", UriKind.Relative));
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
 
         using var response = await http.SendAsync(request, cancellationToken);

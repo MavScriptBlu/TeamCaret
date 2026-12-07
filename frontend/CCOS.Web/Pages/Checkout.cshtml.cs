@@ -151,7 +151,7 @@ public class CheckoutModel(
     // Sends the cart's ids and quantities to the order API. Null when the API couldn't be reached.
     private async Task<PlaceOrderResponse?> SendOrderAsync(Cart cart, CancellationToken cancellationToken)
     {
-        var request = new PlaceOrderRequest(cart.Items
+        PlaceOrderRequest request = new PlaceOrderRequest(cart.Items
             .Select(item => new OrderLineRequest(item.ProductId, item.Quantity))
             .ToList());
 
