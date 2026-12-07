@@ -2,7 +2,7 @@
 
 **Issue:** CAR-121 · **Author:** Dylan Morzfeld · **Last updated:** 2026-12-07 · **For:** Alumni presentation, Dec 9
 
-The demo is slide 5 of the presentation ("Let's see it work"). It tells the story of the club with CCOS: a member finds the merch, buys a ticket and gear, and signs up for events, then an officer runs event night. Dylan presents while Blu drives: she does the "Do this" column, and Dylan talks through the "Show this" column. It takes about 12 minutes on the live Azure site. With the slides and questions, the whole presentation is 20–30 minutes.
+The demo is slide 5 of the presentation ("Let's see it work"). It tells one story: a student hears about Capture the Flag Night, signs up and grabs a hoodie, and then an officer runs the night of the event. Dylan presents while Blu drives: she does the "Do this" column, and Dylan talks through the "Show this" column. It takes about 12 minutes on the live Azure site. With the slides and questions, the whole presentation is 20–30 minutes.
 
 ## Before the demo
 
@@ -25,71 +25,73 @@ Blu has the emails and passwords.
 
 ## Into the demo (slide 5, "Let's see it work")
 
-Slide 3 laid out the problem: merch orders live in DMs, forms and side chats, nobody knows how many seats an event has left, and officers track it all by hand. Slide 4 is the answer: one spot to shop the club and show up. The demo proves it, in the same order as the chips on slide 5: **Shop → Cart → Checkout → RSVP → My orders → Officer view**.
+The demo follows one student and one officer through a single event, from the day it's announced to the night it happens, in the same order as the chips on slide 5: **Shop → Cart → Checkout → RSVP → My orders → Officer view**.
 
-Say: Let's see it work. We'll follow a member from browsing the shop all the way through, then switch to what an officer sees.
+Say: Let's see it work. Capture the Flag Night was just announced, and we're going to follow it from the first click to the night of the event.
 
 ## Demo click path (about 12 minutes)
 
-### Shop
+### Shop: the event gets announced
 
-Say: A member hears there's a Capture the Flag Night coming up and opens the club's site. Anyone can look around without an account, no account or form needed.
-
-| # | Do this | Show this |
-| --- | --- | --- |
-| 1 | Signed out, open the site | It opens on **Merch**: real photos of the club's merch and a price on everything. This is the merch most members didn't know existed. |
-| 2 | Sidebar: **Events** | Every upcoming event with where and when. Each one gets its own banner from its name, so no officer had to design it. |
-
-### Cart and Checkout
-
-Say: One cart holds merch and event tickets together, so a member gets everything in one checkout.
+Say: A student hears about Capture the Flag Night and opens the club's site to check it out. They don't need an account to look around.
 
 | # | Do this | Show this |
 | --- | --- | --- |
-| 3 | Open **Capture the Flag Night**, **Add to cart**. Then Merch → **Club Hoodie**, **Add to cart** | The sidebar's **Cart** count goes up with each one |
-| 4 | Sidebar: **Cart**, then **Checkout** | Signed out, so it asks them to **Log in** first |
-| 5 | Log in with the **member** login | Back on checkout with **member prices**: hoodie $35 → $28, ticket $10 → $5. Being a member finally means something you can see. Students who aren't members can still sign up and buy at the regular price, so it's open to everyone (slide 10). |
-| 6 | **Place order** | **"Your order is reserved"**: the order number, items, total and "Pending (pay in person)". The hoodie and the seat are held for them. |
+| 1 | Signed out, open the site | The first thing they see is the club's merch, with real photos and a price on everything. |
+| 2 | Sidebar: **Events** | There's Capture the Flag Night with every other upcoming event, each with where and when and its own banner. |
 
-### RSVP and My orders
+### Cart and Checkout: they sign up and grab a hoodie
 
-Say: Free events are one click, and members see everything they've ordered and everything they're going to, in one place.
+Say: They decide to go. And while they're here, that hoodie looked pretty good too.
 
 | # | Do this | Show this |
 | --- | --- | --- |
-| 7 | Events → **Intro to Linux Workshop**, click **RSVP** | Free for members, so it's one click: "You're going." The seat is counted right away, so the club always knows how many seats are left (slide 3, point 02). |
-| 8 | Header: **My orders** | **Upcoming events** shows Capture the Flag Night and the Linux workshop. Under **Orders** is the order they just placed, with a **Pending** tag. |
+| 3 | Open **Capture the Flag Night**, **Add to cart**. Then Merch → **Club Hoodie**, **Add to cart** | The ticket and the hoodie go in the same cart, and the **Cart** count goes up with each one. |
+| 4 | Sidebar: **Cart**, then **Checkout** | To check out, it asks them to **Log in**. |
+| 5 | Log in with the **member** login | They're a member, so the prices drop: hoodie $35 → $28, ticket $10 → $5. Their membership just paid off. A student who isn't a member can do all of this too, at the regular price. |
+| 6 | **Place order** | **"Your order is reserved."** The hoodie and their seat are held, and they'll pay in person. |
 
-### Officer view: event night
+### RSVP and My orders: they plan their week
 
-Say: Now it's the night of the event, and an officer is running the table. Everything they need is on one screen, and the site records who did what.
-
-| # | Do this | Show this |
-| --- | --- | --- |
-| 9 | **Log out**, log in with the **officer** login, sidebar: **Orders** | Every order in one list, with filters for Pending, Paid, Picked up and Canceled. Every order is in one place the officers can see (slide 3, point 01). |
-| 10 | On the member's order, **Mark paid** and confirm. Then **Mark picked up** and confirm | It asks first both times, so a stray tap can't change an order. Then **Paid**, then **Picked up**, with "Marked picked up by [officer's name]" and the time under it. No more tracking by hand (slide 3, point 03), and it's accountability for club money. |
-| 11 | On the guest's order, **Cancel order**, then **Yes, cancel order** | This one is from a student who isn't a member, which is why it shows regular prices. They can't make it. The order is **Canceled**, and the T-shirt goes back in stock on its own, so the store never sells something the club doesn't have. |
-| 12 | Sidebar: **Manage events**, open **Capture the Flag Night**, click **Who's coming** | Each person once with their ticket count: the member with **General × 1** and a **Picked up** tag. Officers can plan food, the room and check-in ahead of time. |
-
-### Officer view: the store
-
-Say: Officers run the store themselves, so the club doesn't need a developer after we graduate.
+Say: While they're on the site, they notice the club has a free Linux workshop that week too.
 
 | # | Do this | Show this |
 | --- | --- | --- |
-| 13 | Sidebar: **Product dashboard**, **Edit** on **Study Guide**, choose the photo file, **Save** | The new photo shows on the Study Guide in the store right away. Officers set prices and member prices on the same page. |
-| 14 | Back on the Product dashboard, **Remove product** on **Club Notebook** and confirm | It's marked **Removed**, with "Removed by [officer's name]" and the time. It's off the store, but nothing is deleted, so old orders still make sense. |
-| 15 | **Edit** on Club Notebook, tick **Show in the store**, **Save** | It's back in the store, like when a new box of notebooks comes in |
+| 7 | Events → **Intro to Linux Workshop**, click **RSVP** | It's free for members, so it's one click: "You're going." Their seat is counted right away. |
+| 8 | Header: **My orders** | Both events are under **Upcoming events**, and their hoodie and CTF ticket are under **Orders**. Everything they signed up for, in one place. |
+
+### Officer view: the night of the event
+
+Say: Fast forward to Capture the Flag Night. An officer is at the door, and that student walks up.
+
+| # | Do this | Show this |
+| --- | --- | --- |
+| 9 | **Log out**, log in with the **officer** login, sidebar: **Orders** | The officer pulls up Orders. Every order is in one list, including the student's, and can be filtered by Pending, Paid, Picked up and Canceled. |
+| 10 | On the member's order, **Mark paid** and confirm. Then **Mark picked up** and confirm | The student pays and grabs their hoodie. The officer marks it **Paid**, then **Picked up**, and the site records which officer did it and when. |
+| 11 | On the guest's order, **Cancel order**, then **Yes, cancel order** | Another student, who isn't a member, ordered a T-shirt but can't make it. The officer cancels it, and the T-shirt goes right back in stock. |
+| 12 | Sidebar: **Manage events**, open **Capture the Flag Night**, click **Who's coming** | Before doors open, the officer checks who's coming. The student is on the list with their ticket, marked **Picked up**. |
+
+### Officer view: after the event
+
+Say: The night's over. The hoodie was a hit, and the officer has a little cleanup to do in the store.
+
+| # | Do this | Show this |
+| --- | --- | --- |
+| 13 | Sidebar: **Product dashboard**, **Edit** on **Study Guide**, choose the photo file, **Save** | The officer adds a photo to the study guide for next week's workshop, and it shows in the store right away. |
+| 14 | Back on the Product dashboard, **Remove product** on **Club Notebook** and confirm | The notebooks sold out, so the officer takes them off the store. It's marked **Removed**, with which officer removed it and when. |
+| 15 | **Edit** on Club Notebook, tick **Show in the store**, **Save** | A new box of notebooks comes in, and one checkbox puts them back in the store. |
 
 ### Anywhere, on a phone
 
+Say: And that student never needed a laptop for any of it.
+
 | # | Do this | Show this |
 | --- | --- | --- |
-| 16 | Show the site on a phone (or the phone view in DevTools) | Merch, the cart, checkout, My orders and the officer pages all fit a phone screen, so members can order or check their tickets right at the event |
+| 16 | Show the site on a phone (or the phone view in DevTools) | Merch, the cart, checkout and My orders all fit a phone, so they could have done the whole thing from their phone, right at the event. |
 
 ## Back to the slides
 
-Say: So that's all three problems from slide 3 handled: every order in one place, seats counted as people sign up, and officers working from one screen instead of by hand. Back to the slides.
+Say: So from the first click to the night of the event: the student found the event, got their member price and signed up in a couple of minutes, and the officer ran the whole night from one screen. Back to the slides.
 
 ## Cheat sheet (don't show)
 
