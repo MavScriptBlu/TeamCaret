@@ -93,6 +93,20 @@ public sealed class RsvpApiTests : IClassFixture<WebApplicationFactory<Program>>
     }
 
     [Fact]
+    public async Task An_RSVP_order_is_already_paid_since_it_is_free()
+    {
+        HttpClient me = await SignedInClientAsync();
+
+        await me.PostAsync($"/api/events/{_freeEventId}/rsvp", null);
+
+        using IServiceScope scope = _factory.Services.CreateScope();
+        AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Order order = await db.Orders.AsNoTracking().SingleAsync();
+        Assert.Equal(OrderStatuses.Paid, order.Status);
+        Assert.Equal(0m, order.TotalAmount);
+    }
+
+    [Fact]
     public async Task RSVPing_twice_does_not_book_a_second_seat()
     {
         HttpClient me = await SignedInClientAsync();

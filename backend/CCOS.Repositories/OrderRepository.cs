@@ -493,17 +493,20 @@ public sealed class OrderRepository(AppDbContext db, TicketBookingRepository tic
     }
 
     /// <summary>
-    /// Builds the Pending order with its lines and one TicketRegistration per ticket. Names and
-    /// prices are copied onto the lines, so later product edits never change this order.
+    /// Builds the order with its lines and one TicketRegistration per ticket. Names and prices are
+    /// copied onto the lines, so later product edits never change this order. An order that costs
+    /// nothing (a free RSVP) starts as Paid, since there's nothing to pay at the table. Anything
+    /// else starts as Pending until an officer marks it paid.
     /// </summary>
     private static Order BuildOrder(int customerId, IReadOnlyList<PricedLine> pricedLines, DateTime nowUtc)
     {
+        decimal totalAmount = pricedLines.Sum(line => line.UnitPrice * line.Quantity);
         Order order = new()
         {
             CustomerId = customerId,
             OrderDate = nowUtc,
-            Status = PendingStatus,
-            TotalAmount = pricedLines.Sum(line => line.UnitPrice * line.Quantity),
+            Status = totalAmount == 0m ? OrderStatuses.Paid : PendingStatus,
+            TotalAmount = totalAmount,
         };
 
         foreach (PricedLine pricedLine in pricedLines)
