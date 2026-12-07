@@ -51,8 +51,6 @@ Say: One cart holds merch and event tickets together, so a member gets everythin
 | 5 | Log in with the **member** login | Back on checkout with **member prices**: hoodie $35 → $28, ticket $10 → $5. Being a member finally means something you can see. Students who aren't members can still sign up and buy at the regular price, so it's open to everyone (slide 10). |
 | 6 | **Place order** | **"Your order is reserved"**: the order number, items, total and "Pending (pay in person)". The hoodie and the seat are held for them. |
 
-Talking point: these are sample prices. The club has never set prices, so officers set the real ones from the site.
-
 ### RSVP and My orders
 
 Say: Free events are one click, and members see everything they've ordered and everything they're going to, in one place.
@@ -97,10 +95,7 @@ Say: So that's all three problems from slide 3 handled: every order in one place
 
 | If this comes up | What to do |
 | --- | --- |
-| Someone asks if those are the real prices | No, they're sample prices. Officers set the real ones in the Product dashboard. |
 | Someone asks about paying online | Not yet. Orders are pay in person, and online payment is the next step. |
 | A page is slow to load | Free tier waking up. Wait a few seconds, don't click twice. |
-| The `@ccos.test` sample logins | Don't use them on Azure. Use Blu's accounts. |
-| Members-only Hackathon shows 0 going | Sample data, skip it. |
 | Someone asks how members or officers get set up | Done in the database for now. A page for it is on the list. |
 | Something breaks | Go back to **Merch** in the sidebar and keep going. A bad link shows a friendly page with buttons back. |
