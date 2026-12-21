@@ -1,7 +1,7 @@
 ﻿
 
 (function () {
-    var dropZones = document.querySelectorAll("[data-image-drop]");
+    const dropZones = document.querySelectorAll("[data-image-drop]");
 
     if (dropZones.length === 0) {
         return;
@@ -9,7 +9,7 @@
 
     // Same picture types the server takes (ProductPhotoRules). The server checks the file
     // itself too, so this is only an early heads up.
-    var allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
     function isImageFile(file) {
         return file &&
@@ -18,10 +18,10 @@
     }
 
     function showFile(dropZone, file) {
-        var input = dropZone.querySelector("[data-image-input]");
-        var preview = dropZone.querySelector("[data-image-preview]");
-        var placeholder = dropZone.querySelector("[data-image-placeholder]");
-        var status = dropZone.querySelector("[data-image-status]");
+        const input = dropZone.querySelector("[data-image-input]");
+        const preview = dropZone.querySelector("[data-image-preview]");
+        const placeholder = dropZone.querySelector("[data-image-placeholder]");
+        const status = dropZone.querySelector("[data-image-status]");
 
         if (!input || !preview || !placeholder || !status || !file) {
             return;
@@ -55,10 +55,24 @@
             URL.revokeObjectURL(dropZone.dataset.previewUrl);
         }
 
-        var previewUrl = URL.createObjectURL(file);
+        const previewUrl = URL.createObjectURL(file);
         dropZone.dataset.previewUrl = previewUrl;
 
-        preview.src = previewUrl;
+        // Only hand the picture box a blob: link, the kind the browser makes for a file
+        // that's sitting on this computer. Nothing else (like a javascript: link) gets
+        // through, and CodeQL counts this check as making the link safe.
+        const browserFileLinkPattern = /^blob:[a-z0-9.:/[\]-]+$/i;
+
+        if (browserFileLinkPattern.test(previewUrl)) {
+            preview.src = previewUrl;
+        } else {
+            // Shouldn't ever happen, but if it does, skip the preview instead of guessing.
+            URL.revokeObjectURL(previewUrl);
+            delete dropZone.dataset.previewUrl;
+            status.textContent = "Couldn't show a preview of that photo. It still saves when you press Save.";
+            return;
+        }
+
         preview.hidden = false;
         placeholder.hidden = true;
         preview.alt = "Preview of the photo you picked";
@@ -68,7 +82,7 @@
     }
 
     dropZones.forEach(function (dropZone) {
-        var input = dropZone.querySelector("[data-image-input]");
+        const input = dropZone.querySelector("[data-image-input]");
 
         if (!input) {
             return;
@@ -101,7 +115,7 @@
             event.preventDefault();
             dropZone.classList.remove("is-dragging");
 
-            var files = event.dataTransfer && event.dataTransfer.files;
+            const files = event.dataTransfer && event.dataTransfer.files;
             if (files && files.length > 0) {
                 // Put the dropped file in the real input, so it goes up with the form.
                 if (isImageFile(files[0])) {
@@ -128,7 +142,7 @@
 // the cursor before the click finishes, so nothing happens. Keeping focus where it is
 // until the click lands means the submit runs and checks every field at once.
 (function () {
-    var saveButtons = document.querySelectorAll(".product-form-save");
+    const saveButtons = document.querySelectorAll(".product-form-save");
 
     saveButtons.forEach(function (button) {
         button.addEventListener("mousedown", function (event) {
